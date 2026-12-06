@@ -17,6 +17,7 @@ import { createStore } from './src/store.mjs';
 import { createAdapters, ModelError } from './src/adapters.mjs';
 import { createStudio } from './src/studio.mjs';
 import { seedDemo } from './src/demo.mjs';
+import { hashOf } from './src/ids.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT || 4173);
@@ -42,6 +43,16 @@ const files = {
   get: (id) => (existsSync(filePath(id)) ? readFileSync(filePath(id)) : null),
 };
 const MAX_UPLOAD = 1024 * 1024 * 1024;
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_UPLOAD) throw Object.assign(new Error('That file is larger than 1 GB.'), { refusal: true });
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 const store = createStore({ file: DATA });
 const studio = createStudio({ store, files, adapters: createAdapters({ faults, latencyMs: Number(process.env.LATENCY_MS || 700) }), queueOptions: { backoffMs: (n) => 400 * n } });
@@ -55,19 +66,45 @@ setInterval(() => { studio.queue.pump().catch((error) => console.error(error)); 
 
 const shotDetail = (id) => {
   const view = studio.inspect(id);
-  const takes = studio.takesOf(id).map((take) => ({ ...take, recipe: store.get('recipes', take.recipeId), master: studio.masterOf(take), promotion: studio.promotionCheck ? studio.promotionCheck(take.id) : null }));
+  const takes = studio.takesOf(id).map((take) => ({ ...take, master: studio.masterOf(take), promotion: studio.promotionCheck(take.id) }));
   return { ...view, world: undefined, takes, status: studio.staleness(id) };
 };
 
+// A JSON body worked out ahead of time, with its tag. Route handlers
+// return one of these to skip serialising on every request.
+const PREPARED = Symbol('prepared');
+const prepared = (value) => {
+  const body = JSON.stringify(value);
+  return { [PREPARED]: true, body, etag: `"${hashOf(body)}"` };
+};
+
+// The page polls this once a second. It is built once per store
+// revision and, when the page already has it, answered with a bare
+// "304 Not Modified". The tag is a hash of the content, so a write the
+// page cannot see (a job's heartbeat) does not make it fetch again.
+let stateCache = { key: null, value: null };
+function state() {
+  const key = `${store.revision()}:${chaos}`;
+  if (stateCache.key === key) return stateCache.value;
+  const { generatedAt, ...delivery } = studio.exportManifest();
+  stateCache = {
+    key,
+    value: prepared({
+      board: studio.board(), graph: studio.graph(), models: studio.models, chaos, routing: studio.routing(),
+      handoffs: store.list('jobs', (job) => job.byHand && job.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt).map((job) => ({ ...studio.handoffSheet(job.id), createdAt: job.createdAt })),
+      bible: store.list('bible').map((entity) => ({ ...entity, version: store.get('bibleVersions', entity.headVersionId), downstream: studio.downstreamShots(entity.id).length, references: studio.referencesOf(entity.id) })),
+      // Only what the jobs panel shows: no heartbeat, payload or result.
+      jobs: store.list('jobs').sort((a, b) => b.createdAt - a.createdAt).slice(0, 40)
+        .map(({ id, status, label, attempts, maxAttempts, error, fallbackOf, recoveredAt, byHand, batchId, createdAt }) => ({ id, status, label, attempts, maxAttempts, error, fallbackOf, recoveredAt, byHand, batchId, createdAt })),
+      delivery,
+    }),
+  };
+  return stateCache.value;
+}
+
 const routes = [
-  ['GET', /^\/api\/state$/, () => ({
-    board: studio.board(), graph: studio.graph(), models: studio.models, chaos, routing: studio.routing(),
-    handoffs: store.list('jobs', (job) => job.byHand && job.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt).map((job) => ({ ...studio.handoffSheet(job.id), createdAt: job.createdAt })),
-    bible: store.list('bible').map((entity) => ({ ...entity, version: store.get('bibleVersions', entity.headVersionId), downstream: studio.downstreamShots(entity.id).length })),
-    jobs: store.list('jobs').sort((a, b) => b.createdAt - a.createdAt).slice(0, 30),
-    delivery: studio.exportManifest(),
-  })],
-  ['GET', /^\/api\/shots\/([^/]+)$/, (m) => shotDetail(m[1])],
+  ['GET', /^\/api\/state$/, () => state()],
+  ['GET', /^\/api\/shots\/([^/]+)$/, (m) => prepared(shotDetail(m[1]))],
   ['POST', /^\/api\/shots\/([^/]+)$/, (m, body) => studio.updateShot(m[1], body)],
   ['POST', /^\/api\/shots\/([^/]+)\/render$/, (m, body) => studio.render(m[1], body)],
   ['POST', /^\/api\/shots\/([^/]+)\/refine$/, (m) => studio.applyRefine(m[1])],
@@ -78,6 +115,7 @@ const routes = [
   ['POST', /^\/api\/promote-approved$/, (m, body) => studio.promoteApproved(body)],
   ['POST', /^\/api\/rerender$/, (m, body) => studio.rerender(body.shotIds)],
   ['POST', /^\/api\/bible\/([^/]+)$/, (m, body) => studio.reviseEntity(m[1], body)],
+  ['POST', /^\/api\/bible\/([^/]+)\/references\/remove$/, (m, body) => studio.removeReference(m[1], body.assetId)],
   ['POST', /^\/api\/jobs\/([^/]+)\/retry$/, (m) => studio.queue.retry(m[1])],
   ['POST', /^\/api\/jobs\/([^/]+)\/fallback$/, (m) => studio.retryWithFallback(m[1])],
   ['POST', /^\/api\/batches\/([^/]+)\/resume$/, (m) => studio.queue.resumeBatch(m[1])],
@@ -91,7 +129,7 @@ const routes = [
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     const blob = url.pathname.match(/^\/api\/blob\/([^/]+)$/);
@@ -112,17 +150,13 @@ createServer(async (req, res) => {
       }
       return res.writeHead(200, { ...headers, 'Content-Length': found.bytes.length }).end(found.bytes);
     }
-    // The result of a hand-off: the file itself as the request body.
+    // Files as the request body: the result of a hand-off, or a
+    // reference image for a Story Bible entry.
     const delivery = req.method === 'POST' && url.pathname.match(/^\/api\/jobs\/([^/]+)\/deliver$/);
-    if (delivery) {
-      const chunks = [];
-      let size = 0;
-      for await (const chunk of req) {
-        size += chunk.length;
-        if (size > MAX_UPLOAD) throw Object.assign(new Error('That file is larger than 1 GB.'), { refusal: true });
-        chunks.push(chunk);
-      }
-      const result = studio.deliver(delivery[1], { bytes: Buffer.concat(chunks), mime: req.headers['content-type'] || '', filename: url.searchParams.get('name') });
+    const reference = req.method === 'POST' && url.pathname.match(/^\/api\/bible\/([^/]+)\/references$/);
+    if (delivery || reference) {
+      const upload = { bytes: await readBody(req), mime: req.headers['content-type'] || '', filename: url.searchParams.get('name') };
+      const result = delivery ? studio.deliver(delivery[1], upload) : studio.addReference(reference[1], upload);
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result));
     }
     for (const [method, pattern, handler] of routes) {
@@ -131,7 +165,9 @@ createServer(async (req, res) => {
       let raw = '';
       for await (const chunk of req) raw += chunk;
       const result = await handler(match, raw ? JSON.parse(raw) : {});
-      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result ?? {}));
+      const out = result?.[PREPARED] ? result : prepared(result ?? {});
+      if (req.method === 'GET' && req.headers['if-none-match'] === out.etag) return res.writeHead(304, { ETag: out.etag }).end();
+      return res.writeHead(200, { 'Content-Type': 'application/json', ...(req.method === 'GET' ? { ETag: out.etag, 'Cache-Control': 'no-cache' } : {}) }).end(out.body);
     }
     const path = normalize(join(ROOT, 'ui', url.pathname === '/' ? 'index.html' : url.pathname));
     if (path.startsWith(join(ROOT, 'ui')) && existsSync(path)) {
@@ -144,4 +180,21 @@ createServer(async (req, res) => {
     res.writeHead(error.blockers || error.refusal ? 409 : 400, { 'Content-Type': 'application/json' })
       .end(JSON.stringify({ error: error.message, blockers: error.blockers || null }));
   }
-}).listen(PORT, () => console.log(`Studio running at http://localhost:${PORT}`));
+});
+
+server.on('error', (error) => {
+  if (error.code !== 'EADDRINUSE') throw error;
+  console.error(`Port ${PORT} is already in use — is the studio already running? Start it on another port with PORT=4174 npm run studio.`);
+  process.exit(1);
+});
+server.listen(PORT, () => console.log(`Studio running at http://localhost:${PORT}`));
+
+// Fold the journal into the snapshot on the way out, so the next start
+// reads one file. (Nothing depends on this: every change is already on
+// disk, and a crash is recovered from the journal.)
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    try { store.compact(); } catch (error) { console.error(error); }
+    process.exit(0);
+  });
+}

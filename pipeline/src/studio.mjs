@@ -16,7 +16,7 @@
 // inputs a take's recipe was compiled from against what those inputs are
 // now, so there is no flag to forget to set and none to forget to clear.
 
-import { hashOf, newId } from './ids.mjs';
+import { deepFreeze, hashOf, newId } from './ids.mjs';
 import { createStore } from './store.mjs';
 import { createAdapters, defaultModelFor, modelById, MODELS } from './adapters.mjs';
 import { compileShot, critique, diffClauses, refine } from './compiler.mjs';
@@ -39,6 +39,22 @@ function memoryFiles() {
 const refuse = (message) => Object.assign(new Error(message), { refusal: true });
 
 export function createStudio({ store = createStore(), adapters = createAdapters(), files = memoryFiles(), queueOptions = {}, now = () => Date.now(), randomSeed = () => Math.floor(Math.random() * 1e9) } = {}) {
+  // Everything derived from the store — staleness, the board, the graph,
+  // the take indexes — is a pure function of what is in it, so it is
+  // worked out once per store revision and reused until the next write.
+  // The open UI asks for all of it every second; between edits the
+  // answer cannot have changed. Results are frozen, so a caller cannot
+  // spoil the cache by editing what it was given.
+  const derived = { revision: -1, values: new Map() };
+  function memo(key, compute) {
+    if (derived.revision !== store.revision()) {
+      derived.revision = store.revision();
+      derived.values.clear();
+    }
+    if (!derived.values.has(key)) derived.values.set(key, deepFreeze(compute()));
+    return derived.values.get(key);
+  }
+
   // ---------- Story Bible ----------
 
   function createEntity({ kind, name, fields = {}, referenceAssetIds = [] }) {
@@ -84,6 +100,39 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
     return store.get('blobs', blob.id);
   }
 
+  // A reference image brought in from outside — a character sheet, a
+  // location plate. The bytes are kept like an imported take (in `files`,
+  // by content hash). The image is canon: adding or removing one makes a
+  // new version of the entry, and every shot that uses it goes out of
+  // date, because its next render would be given different pictures.
+  function addReference(entityId, { bytes, mime = '', filename = null }) {
+    const holder = head(entityId);
+    if (!holder) throw new Error('No such Story Bible entry.');
+    if (!mime.startsWith('image/')) throw refuse(`A reference has to be an image; that was ${mime || 'an unknown type'}.`);
+    if (!bytes || bytes.length === 0) throw refuse('That file is empty.');
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const assetId = `ast_${hash}`;
+    const current = holder.version.referenceAssetIds || [];
+    if (current.includes(assetId)) return { entity: holder.entity, version: holder.version, affected: [], unchanged: true };
+    if (!store.has('blobs', assetId)) {
+      files.put(assetId, bytes);
+      const label = (filename || '').replace(/\.[^.]+$/, '').trim() || `${holder.entity.name} reference`;
+      store.insert('blobs', { id: assetId, hash, label, mime, bytes: bytes.length, external: true, filename, createdAt: now() });
+    }
+    return reviseEntity(entityId, { referenceAssetIds: [...current, assetId] });
+  }
+  function removeReference(entityId, assetId) {
+    const holder = head(entityId);
+    if (!holder) throw new Error('No such Story Bible entry.');
+    const current = holder.version.referenceAssetIds || [];
+    if (!current.includes(assetId)) throw refuse(`${holder.entity.name} has no such reference image.`);
+    return reviseEntity(entityId, { referenceAssetIds: current.filter((id) => id !== assetId) });
+  }
+  const referencesOf = (entityId) => (head(entityId)?.version.referenceAssetIds || []).map((assetId) => {
+    const blob = store.get('blobs', assetId);
+    return { assetId, label: blob?.label || null, mime: blob?.mime || null, missing: !blob };
+  });
+
   // ---------- scenes and shots ----------
 
   function createScene(fields) {
@@ -116,7 +165,6 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
       location: head(scene.locationId),
       look: headOfKind('look'),
       format: headOfKind('format'),
-      allCharacters: store.list('bible', (e) => e.kind === 'character').map((e) => head(e.id)),
     };
   }
 
@@ -167,7 +215,9 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
     const shot = store.get('shots', shotId);
     if (!shot) throw new Error('No such shot.');
     const scene = store.get('scenes', shot.sceneId);
-    const world = worldFor(shot, scene);
+    // Every character in the film, for the critic's "named but not
+    // attached" check. Only the inspector needs it, so only it pays.
+    const world = { ...worldFor(shot, scene), allCharacters: store.list('bible', (e) => e.kind === 'character').map((e) => head(e.id)) };
     const { model, routedBy } = routeFor(shot, world, modelId);
     const compiled = compileShot({ shot, scene, world, model });
     const references = resolveReferences({ world, blobs: (id) => store.get('blobs', id) });
@@ -341,7 +391,21 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
 
   // ---------- takes ----------
 
-  const takesOf = (shotId) => store.list('takes', (t) => t.shotId === shotId).sort((a, b) => a.n - b.n);
+  // Who-has-which-take, built once per revision instead of scanning
+  // every take for every shot.
+  const takeIndex = () => memo('takeIndex', () => {
+    const byShot = new Map();
+    const masterOfProxy = new Map();
+    store.list('takes').forEach((take) => {
+      if (!byShot.has(take.shotId)) byShot.set(take.shotId, []);
+      byShot.get(take.shotId).push(take);
+      if (take.promotedFromTakeId && !masterOfProxy.has(take.promotedFromTakeId)) masterOfProxy.set(take.promotedFromTakeId, take);
+    });
+    byShot.forEach((list) => list.sort((a, b) => a.n - b.n));
+    return { byShot, masterOfProxy };
+  });
+  // A fresh array each time: callers sort and slice it.
+  const takesOf = (shotId) => [...(takeIndex().byShot.get(shotId) || [])];
   // The take a shot currently stands on: the approved one if there is
   // one, otherwise the latest.
   function currentTake(shot) {
@@ -428,7 +492,7 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
     return { batch, results, skipped };
   }
 
-  const masterOf = (take) => store.list('takes', (t) => t.promotedFromTakeId === take.id)[0] || null;
+  const masterOf = (take) => takeIndex().masterOfProxy.get(take.id) || null;
 
   // A new line of takes from any earlier one: the same locked recipe
   // with a different seed. The original is untouched.
@@ -472,7 +536,8 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
     return reasons;
   }
 
-  function staleness(shotId) {
+  const staleness = (shotId) => memo(`staleness:${shotId}`, () => computeStaleness(shotId));
+  function computeStaleness(shotId) {
     const shot = store.get('shots', shotId);
     const take = currentTake(shot);
     if (!take) return { state: 'empty', reasons: [] };
@@ -527,7 +592,8 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
 
   // ---------- views ----------
 
-  function graph() {
+  const graph = () => memo('graph', buildGraph);
+  function buildGraph() {
     const nodes = [];
     const edges = [];
     store.list('bible').forEach((e) => nodes.push({ id: e.id, type: 'bible', kind: e.kind, label: e.name, version: store.get('bibleVersions', e.headVersionId).n }));
@@ -538,16 +604,16 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
     store.list('shots').forEach((shot) => {
       const status = staleness(shot.id);
       nodes.push({ id: shot.id, type: 'shot', label: shot.name, sceneId: shot.sceneId, state: status.state, reasons: status.reasons });
-      edges.push({ from: shot.sceneId, to: shot.id });
-      [...shot.characterIds, ...shot.propIds].forEach((id) => edges.push({ from: id, to: shot.id }));
-      edges.forEach((edge) => {
-        if (edge.to === shot.id) edge.stale = status.reasons.some((r) => r.entityId === edge.from || (r.kind === 'scene' && edge.from === shot.sceneId));
-      });
+      // An edge into a shot is stale when the reason the shot is out of
+      // date came along it.
+      const staleFrom = new Set(status.reasons.map((r) => (r.kind === 'scene' ? shot.sceneId : r.entityId)).filter(Boolean));
+      [shot.sceneId, ...shot.characterIds, ...shot.propIds].forEach((from) => edges.push({ from, to: shot.id, stale: staleFrom.has(from) }));
     });
     return { nodes, edges };
   }
 
-  function board() {
+  const board = () => memo('board', buildBoard);
+  function buildBoard() {
     return store.list('scenes').sort((a, b) => a.order - b.order).map((scene) => ({
       ...scene,
       shots: store.list('shots', (s) => s.sceneId === scene.id).sort((a, b) => a.order - b.order).map((shot) => {
@@ -568,7 +634,7 @@ export function createStudio({ store = createStore(), adapters = createAdapters(
 
   return {
     store, queue, models: MODELS,
-    createEntity, reviseEntity, addVaultAsset, head, downstreamShots,
+    createEntity, reviseEntity, addVaultAsset, addReference, removeReference, referencesOf, head, downstreamShots,
     createScene, updateScene, createShot, updateShot,
     inspect, applyRefine, setLock,
     render, promote, promotionCheck, promoteApproved, branch, approve, rerender, retryWithFallback,
