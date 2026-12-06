@@ -88,12 +88,21 @@ export async function getIncludingDeleted(collection, id) {
 //
 // `fromSync` is for the sync engine only: it writes a record exactly as
 // it arrived from Drive, keeping that copy's timestamps.
+// Ensure successive local writes within the same millisecond still advance
+// updatedAt, since Drive sync detects local edits by comparing updatedAt.
+function nextTimestamp(prev) {
+  const nowMs = Date.now();
+  const prevMs = prev ? Date.parse(prev) : NaN;
+  const ms = Number.isFinite(prevMs) && nowMs <= prevMs ? prevMs + 1 : nowMs;
+  return new Date(ms).toISOString();
+}
+
 export async function put(collection, record, { fromSync = false } = {}) {
   assertCollection(collection);
   if (!record || !record.id) throw new Error(`Cannot save a ${collection} record without an id`);
 
   if (!fromSync) {
-    const now = nowISO();
+    const now = nextTimestamp(record.updatedAt);
     if (!record.createdAt) record.createdAt = now;
     record.updatedAt = now;
   }
@@ -106,9 +115,9 @@ export async function put(collection, record, { fromSync = false } = {}) {
 
 export async function putMany(collection, records) {
   assertCollection(collection);
-  const now = nowISO();
   const writes = {};
   records.forEach((record) => {
+    const now = nextTimestamp(record.updatedAt);
     if (!record.createdAt) record.createdAt = now;
     record.updatedAt = now;
     const key = recordKey(collection, record.id);
@@ -137,7 +146,7 @@ export async function remove(collection, id) {
   const data = await chrome.storage.local.get(key);
   const record = data[key];
   if (!record) return;
-  const now = nowISO();
+  const now = nextTimestamp(record.updatedAt);
   record.deletedAt = now;
   record.updatedAt = now;
   writtenHere.set(key, now);
