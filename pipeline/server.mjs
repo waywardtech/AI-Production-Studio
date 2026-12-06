@@ -2,6 +2,9 @@
 //
 //   node pipeline/server.mjs          → http://localhost:4173
 //
+// Listens on 127.0.0.1 only, and refuses requests from other web pages
+// (see refusedRequest below).
+//
 // node:http and nothing else. State lives in pipeline/.data/studio.json.
 // Imported media lives beside it in pipeline/.data/files/.
 //
@@ -21,6 +24,11 @@ import { hashOf } from './src/ids.mjs';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const PORT = Number(process.env.PORT || 4173);
+// Loopback only, by default. The studio has no accounts, so anything that
+// can reach it can change the film. HOST=0.0.0.0 opens it to your network
+// on purpose (see SECURITY.md before doing that).
+const HOST = process.env.HOST || '127.0.0.1';
+const LOOPBACK = ['127.0.0.1', 'localhost', '::1'].includes(HOST);
 const DATA = process.env.DATA_FILE || join(ROOT, '.data', 'studio.json');
 mkdirSync(join(DATA, '..'), { recursive: true });
 
@@ -129,8 +137,28 @@ const routes = [
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
+// Two checks against other web pages, which can send requests to
+// localhost from your own browser:
+//   - A page on another site addressed to a name it controls but that
+//     resolves here (DNS rebinding) carries that name in Host. While the
+//     studio is on loopback, only loopback names are answered.
+//   - A change sent by another site carries that site in Origin. Only
+//     changes from the studio's own page (or with no Origin at all: a
+//     script or curl on this computer) are accepted.
+const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+function refusedRequest(req) {
+  const host = String(req.headers.host || '');
+  const name = host.replace(/:\d+$/, '').toLowerCase();
+  if (LOOPBACK && !LOCAL_NAMES.has(name)) return 'This studio only answers to localhost.';
+  const origin = req.headers.origin;
+  if (req.method !== 'GET' && req.method !== 'HEAD' && origin && origin !== `http://${host}`) return 'Changes are only accepted from the studio page itself.';
+  return null;
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  const refused = refusedRequest(req);
+  if (refused) return res.writeHead(403, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: refused }));
   try {
     const blob = url.pathname.match(/^\/api\/blob\/([^/]+)$/);
     if (blob) {
@@ -187,7 +215,9 @@ server.on('error', (error) => {
   console.error(`Port ${PORT} is already in use — is the studio already running? Start it on another port with PORT=4174 npm run studio.`);
   process.exit(1);
 });
-server.listen(PORT, () => console.log(`Studio running at http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(LOOPBACK
+  ? `Studio running at http://localhost:${PORT}`
+  : `Studio running on ${HOST}:${PORT} — reachable from your network, with no sign-in. See SECURITY.md.`));
 
 // Fold the journal into the snapshot on the way out, so the next start
 // reads one file. (Nothing depends on this: every change is already on
