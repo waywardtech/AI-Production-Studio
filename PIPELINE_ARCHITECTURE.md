@@ -35,6 +35,17 @@ Everything is one of two kinds of record.
 An edit never changes an existing version. It writes a new immutable
 record and moves a pointer.
 
+Records are frozen when stored, so a read hands back the stored record
+itself and an attempt to edit one in place throws.
+
+**On disk** (`pipeline/.data/`): a snapshot, `studio.json`, and a journal,
+`studio.json.log`. Every change appends one line to the journal before
+the call returns, so the cost of a change is the size of that record, not
+the size of the film. Once the journal is larger than the snapshot (and
+over 256 KB), it is folded into a new snapshot. Loading replays the
+journal over the snapshot. Imported media and reference images are
+separate files in `files/`, named by content hash.
+
 ```
 Story Bible entry ──head──→ bibleVersion v3 ──parent──→ v2 ──→ v1
   (character, prop, location, look, format)
@@ -151,8 +162,11 @@ Promotion re-runs a proxy take's own recipe at master resolution.
   re-queues only its failed jobs.
 - **Recovery does not cost an attempt.** An interrupted run is the
   studio's fault, not the model's.
-- **Every write to the store is atomic** (temp file, then rename), so a
-  crash leaves the previous state, never half of one.
+- **Every change is on disk before the call returns.** A crash
+  mid-append leaves a torn last journal line, which is ignored. A crash
+  while folding the journal in replays entries the snapshot already
+  holds, which changes nothing, because each entry sets or removes a
+  whole record. Snapshots are written to a temp file and renamed.
 
 ## 4. Generators, routing and hand-off
 
@@ -187,6 +201,10 @@ guided by its proxy (section 2). The studio cannot measure drift on a
 file made elsewhere: an imported take has no `composition` key and the UI
 says to check the wipe by eye.
 
+**Reference images.** Each Story Bible entry can hold your own images
+(upload, drop or paste). Adding or removing one makes a new version, so
+dependent shots go out of date, and hand-offs attach them.
+
 **Bake-off.** "Compare generators" sends the same shot and seed to each
 hand-off generator of that kind as one batch. The takes sit side by side;
 "Use … from now on" makes the winner the look's generator. Nothing is
@@ -207,9 +225,30 @@ not change.
 | Job recovery | `src/jobs.mjs` | Jobs panel with the error class and advice, Retry, Retry with fallback model, Resume failed batch, Branch from any take. |
 | UI | `ui/` | Storyboard sized by shot duration, dependency graph with stale edges, ripple reasons on each card, "Re-render N out-of-sync" for only the affected shots. |
 
-## 6. Verification
+## 6. Performance
 
-`npm run test:pipeline` — five files, no network, mocked slow and failing
+Everything derived from the store (staleness, the board, the graph, the
+take indexes) is computed once per store revision, frozen, and reused
+until the next write. The server builds the state the page polls for
+once per revision and tags it with a hash of its content. The page sends
+that tag back and gets `304 Not Modified` while nothing it shows has
+changed, so a job's heartbeat does not count. The page redraws only the
+sections whose data changed and keeps storyboard cards whose shot did
+not, so playing clips are not restarted. It stops polling while the tab
+is hidden.
+
+Measured on a 53-shot film with 291 takes:
+
+| | Before | After |
+|---|---|---|
+| A full session on the file store (render ×4, approve, promote, edit, re-render) | 8.7 s | 0.15 s |
+| State request after an edit | 52 ms, 116 KB | 6.5 ms, 108 KB |
+| State request while idle | 52 ms, 116 KB | 0.4 ms, 0 bytes (304) |
+| Idle traffic per open tab | ~6.5 MB/min | ~0 |
+
+## 7. Verification
+
+`npm run test:pipeline` — seven files, no network, mocked slow and failing
 models.
 
 | File | Checks | Covers |
@@ -218,12 +257,14 @@ models.
 | `recovery.test.mjs` | 20 | Cycle 1 — a restart mid-render: orphaned jobs resume, completed shots are not rendered twice, a crash-looping job stops. |
 | `promotion.test.mjs` | 19 | Cycle 2 — models without seed lock, guided and refused promotions, stale takes, double promotion, aspect ratio. |
 | `handoff.test.mjs` | 41 | Hand-off jobs wait and survive restarts, the sheet, delivery and its refusals, routing precedence, bake-off, promoting an imported proxy. |
+| `store.test.mjs` | 20 | The journal: durability across a crash, a torn line, compaction, old files, frozen reads, the revision counter. |
+| `views.test.mjs` | 20 | Cached views are fresh after every write and cannot be edited; graph edges; adding and removing reference images. |
 | `canon.test.mjs` | 21 | Cycle 3 — a Story Bible edit under approved work: dependents marked, approvals and takes untouched, re-render leads to `review` and stops repeating. |
 
 Each hardening test was written first and seen to fail, then seen to
 fail again with its fix removed.
 
-## 7. Known limits
+## 8. Known limits
 
 - No real model has produced a take here yet (see the top of this file).
 - Tier sizes for hand-off generators are what is asked for; the platform
@@ -233,4 +274,6 @@ fail again with its fix removed.
 - No audio, edit or grade stage in the UI; delivery is a manifest of
   mastered takes, not a rendered film.
 - The UI was exercised in a real browser by script, not by an automated
-  browser test kept in the repo.
+  browser test kept in the repo. Pasting a copied image depends on the
+  browser putting the image on the clipboard as a file, which Chrome
+  does; other browsers were not tried.

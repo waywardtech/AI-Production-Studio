@@ -98,3 +98,17 @@ footer { border-top: 1px solid var(--line); background: var(--panel); }
 .handoff pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; line-height: 1.5; margin: 10px 0; user-select: all; }
 .handoff .refs a { color: inherit; text-decoration: none; } .handoff .row { align-items: center; }
 a.button { display: inline-block; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; color: inherit; text-decoration: none; font-size: 12px; }
+
+/* quality-of-life pass */
+#toast.error { border-color: var(--bad); color: #ffd9d5; }
+#offline { position: fixed; top: 0; left: 50%; transform: translateX(-50%); background: var(--bad); color: #fff; padding: 6px 14px; border-radius: 0 0 8px 8px; z-index: 20; font-size: 12px; }
+.entity .refs { margin-top: 8px; align-items: flex-end; } .entity .refs figure { position: relative; width: 60px; }
+.entity .refs .remove { position: absolute; top: 2px; right: 2px; padding: 0 5px; line-height: 16px; background: rgba(0,0,0,.65); }
+.dropping { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.handoff.armed { box-shadow: 0 0 0 2px var(--accent); }
+.handoff .paste-hint { margin-left: 10px; font-size: 11px; font-weight: normal; color: var(--accent); }
+.handoff .drop-hint { font-size: 11px; color: var(--dim); margin-top: 6px; }
+/* The generator pickers would otherwise size to their longest label and
+   push the header onto a second line. */
+header select { max-width: 140px; text-overflow: ellipsis; }
+header .chaos { white-space: nowrap; }
