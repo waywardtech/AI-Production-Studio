@@ -112,3 +112,4 @@ a.button { display: inline-block; padding: 5px 10px; border: 1px solid var(--lin
    push the header onto a second line. */
 header select { max-width: 140px; text-overflow: ellipsis; }
 header .chaos { white-space: nowrap; }
+.footer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; } .footer-head h2 { margin: 0; }

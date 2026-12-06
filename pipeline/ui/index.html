@@ -21,13 +21,6 @@
     <button id="promote-approved" hidden></button>
     <label class="chaos">Stills <select id="route-image"></select></label>
     <label class="chaos">Video <select id="route-video"></select></label>
-    <label class="chaos">Simulate
-      <select id="chaos">
-        <option value="none">healthy models</option>
-        <option value="flaky">first attempt fails</option>
-        <option value="video-down">video model down</option>
-      </select>
-    </label>
   </header>
 
   <main>
@@ -40,7 +33,19 @@
     <aside id="inspector"><p class="empty">Select a shot to inspect its prompt, references and takes. ← → steps through shots.</p></aside>
   </main>
 
-  <footer><h2>Jobs</h2><div id="jobs"></div></footer>
+  <footer>
+    <div class="footer-head"><h2>Jobs</h2>
+      <!-- For trying the recovery paths without a real outage. Mock models only. -->
+      <label class="chaos" title="Make the built-in mock models fail, to see retries and fallbacks">Simulate
+        <select id="chaos">
+          <option value="none">healthy models</option>
+          <option value="flaky">first attempt fails</option>
+          <option value="video-down">video model down</option>
+        </select>
+      </label>
+    </div>
+    <div id="jobs"></div>
+  </footer>
   <div id="toast" hidden></div>
   <div id="offline" hidden>The studio server is not answering. Is <code>npm run studio</code> still running? Retrying…</div>
   <script type="module" src="app.js"></script>

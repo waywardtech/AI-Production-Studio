@@ -425,7 +425,7 @@ async function deliver(h, file) {
     ui.shotId = h.shotId;
     if (ui.armed === h.jobId) ui.armed = null;
     // Nothing else waiting: go and look at what came back.
-    if (ui.state.handoffs.length <= 1) showView('board');
+    if (ui.state.handoffs.length <= 1) { showView('board'); drawn.board = null; }
     remember();
     toast(`Imported as take ${data.take.n} of ${h.shotName}.`);
   } catch (error) { toast(error.message, 'error'); }
@@ -510,6 +510,14 @@ async function refresh({ force = false } = {}) {
   }
   if (!next && !detailChanged) return;
   renderHeader(); renderBible(); renderJobs(); renderInspector(); renderHandoffs();
+  renderView();
+}
+
+// The board and graph are drawn only while showing, so switching to one
+// draws it from what the page already has: the server may well answer
+// "nothing changed", and that must not leave the new view blank.
+function renderView() {
+  if (!ui.state) return;
   if (ui.view === 'board') renderBoard();
   if (ui.view === 'graph') renderGraph();
 }
@@ -535,7 +543,7 @@ function recall() {
 }
 
 document.querySelectorAll('.views button').forEach((button) => {
-  button.onclick = () => { showView(button.dataset.view); drawn.board = drawn.graph = null; refresh(); };
+  button.onclick = () => { showView(button.dataset.view); drawn.board = drawn.graph = null; renderView(); refresh(); };
 });
 $('chaos').onchange = act(() => api('chaos', { mode: $('chaos').value }));
 
@@ -581,6 +589,10 @@ function poll() {
   }, 1000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+// A link or an edited address can change the view without a reload.
+// (remember() uses replaceState, which does not fire this, so no loop.)
+window.addEventListener('hashchange', () => { recall(); drawn.board = drawn.graph = null; renderView(); refresh({ force: true }); });
 
 recall();
 refresh();
