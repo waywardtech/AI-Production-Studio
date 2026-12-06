@@ -1,8 +1,22 @@
 {
   "name": "ai-production-studio",
+  "version": "0.11.0",
   "private": true,
-  "description": "Edge Studio — prompt composer, reply manager and production pipeline for The Far Edge studio.",
+  "description": "Make films with AI and keep your hand on the send button: a Chrome extension for prompts and replies, and a local production studio for takes, canon and proxy-to-master.",
+  "license": "MIT",
+  "author": "Daniel Teixeira-Gomes",
+  "homepage": "https://github.com/waywardtech/AI-Production-Studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/waywardtech/AI-Production-Studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/waywardtech/AI-Production-Studio/issues"
+  },
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node tests/run.mjs && node pipeline/tests/run.mjs",
     "test:extension": "node tests/run.mjs",

@@ -248,7 +248,7 @@ Measured on a 53-shot film with 291 takes:
 
 ## 7. Verification
 
-`npm run test:pipeline` — seven files, no network, mocked slow and failing
+`npm run test:pipeline` — eight files, no network, mocked slow and failing
 models.
 
 | File | Checks | Covers |
@@ -258,6 +258,7 @@ models.
 | `promotion.test.mjs` | 19 | Cycle 2 — models without seed lock, guided and refused promotions, stale takes, double promotion, aspect ratio. |
 | `handoff.test.mjs` | 41 | Hand-off jobs wait and survive restarts, the sheet, delivery and its refusals, routing precedence, bake-off, promoting an imported proxy. |
 | `store.test.mjs` | 20 | The journal: durability across a crash, a torn line, compaction, old files, frozen reads, the revision counter. |
+| `server.test.mjs` | 8 | The running server: reachable from this computer; refuses other websites, rebound host names and the network. |
 | `views.test.mjs` | 20 | Cached views are fresh after every write and cannot be edited; graph edges; adding and removing reference images. |
 | `canon.test.mjs` | 21 | Cycle 3 — a Story Bible edit under approved work: dependents marked, approvals and takes untouched, re-render leads to `review` and stops repeating. |
 
@@ -269,6 +270,8 @@ fail again with its fix removed.
 - No real model has produced a take here yet (see the top of this file).
 - Tier sizes for hand-off generators are what is asked for; the platform
   decides what it returns, and the studio does not check dimensions.
+- The server listens on 127.0.0.1 and refuses cross-site changes and
+  rebound host names ([SECURITY.md](SECURITY.md)). It has no accounts.
 - One process, one JSON file: single user, and a large film would want a
   real database and blob storage.
 - No audio, edit or grade stage in the UI; delivery is a manifest of

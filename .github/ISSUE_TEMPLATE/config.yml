@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/waywardtech/AI-Production-Studio/blob/main/docs/TROUBLESHOOTING.md
+    about: Common problems, with their causes and fixes.
+  - name: Report a security problem
+    url: https://github.com/waywardtech/AI-Production-Studio/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately.
