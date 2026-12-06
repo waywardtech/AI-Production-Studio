@@ -55,7 +55,9 @@ console.log('\n--- killed after the take was written, before the job was marked 
   eq(before.studio.takesOf(film.shots[0].id).length, 1, 'the render finished and wrote its take');
 
   // Put the file in the state that crash would leave: take present, job
-  // still "running".
+  // still "running". (Fold the journal in first, so the snapshot is the
+  // whole state and can be edited as one file.)
+  before.studio.store.compact();
   const disk = JSON.parse(readFileSync(file, 'utf8'));
   disk.jobs = disk.jobs.map((j) => (j.id === job.id ? { ...j, status: 'running', result: null, finishedAt: null } : j));
   writeFileSync(file, JSON.stringify(disk));

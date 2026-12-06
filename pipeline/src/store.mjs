@@ -1,37 +1,96 @@
 // The metadata store.
 //
-// Collections of records keyed by id, kept in memory and written to one
-// JSON file. Two rules matter more than the storage medium:
+// Collections of records keyed by id, kept in memory and saved to disk.
+// Two rules matter more than the storage medium:
 //
 //   - Some collections are immutable. A recipe, a take, a Story Bible
 //     version: once written they are never changed, only superseded.
 //     insert() refuses to overwrite, so "edit" can't quietly destroy
 //     lineage — it has to create something new.
-//   - Reads hand back copies. Nothing outside the store holds a live
-//     reference it could mutate by accident.
+//   - Nothing outside the store can change what is in it. A record is
+//     copied on the way in and frozen, so reads hand back the stored
+//     record itself: free to read, and an attempt to edit one in place
+//     throws instead of silently changing the store. To change a record,
+//     build a new one ({ ...old, field }) and put it.
 //
-// The file is written to a temporary name and renamed into place, so a
-// crash mid-write leaves the previous file intact rather than half of a
-// new one.
+// On disk: a snapshot (studio.json) and a journal (studio.json.log).
+// Every change appends one line to the journal before the call returns,
+// so a crash loses nothing that was acknowledged, and the cost of a
+// change is the size of that record — not the size of the film. (The
+// first version rewrote the whole file on every change, which made a
+// 50-shot session forty times slower than the work itself.)
+//
+// When the journal outgrows the snapshot it is folded in: a new snapshot
+// is written to a temporary name and renamed into place, then the
+// journal is emptied. Loading replays the journal over the snapshot.
+//   - A crash mid-append leaves a torn last line; it is ignored, and
+//     everything before it stands.
+//   - A crash after the rename but before the journal is emptied replays
+//     changes the snapshot already holds. Each entry sets or removes a
+//     whole record, so replaying it twice changes nothing.
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { deepFreeze } from './ids.mjs';
 
 export const IMMUTABLE = new Set(['recipes', 'takes', 'bibleVersions', 'blobs']);
 const COLLECTIONS = ['project', 'bible', 'bibleVersions', 'scenes', 'shots', 'recipes', 'takes', 'blobs', 'jobs', 'batches'];
 
+// The journal is folded in once it is larger than the snapshot, so the
+// total written stays a small multiple of the data. Below this it is
+// left alone: a small film has no reason to rewrite anything.
+const MIN_JOURNAL_BYTES = 256 * 1024;
+
 export function createStore({ file = null } = {}) {
   const data = Object.fromEntries(COLLECTIONS.map((name) => [name, new Map()]));
+  const journal = file && `${file}.log`;
+  let revision = 0;
+  let snapshotBytes = 0;
+  let journalBytes = 0;
+
+  const freeze = (record) => deepFreeze(structuredClone(record));
+  const apply = (entry) => {
+    const table = data[entry.name];
+    if (!table) return;
+    if (entry.op === 'remove') table.delete(entry.id);
+    else table.set(entry.record.id, deepFreeze(entry.record));
+  };
 
   if (file && existsSync(file)) {
-    const saved = JSON.parse(readFileSync(file, 'utf8'));
-    COLLECTIONS.forEach((name) => (saved[name] || []).forEach((record) => data[name].set(record.id, record)));
+    const text = readFileSync(file, 'utf8');
+    snapshotBytes = Buffer.byteLength(text);
+    const saved = JSON.parse(text);
+    COLLECTIONS.forEach((name) => (saved[name] || []).forEach((record) => data[name].set(record.id, deepFreeze(record))));
+  }
+  if (journal && existsSync(journal)) {
+    const lines = readFileSync(journal, 'utf8').split('\n');
+    let torn = false;
+    for (const line of lines) {
+      if (!line) continue;
+      try { apply(JSON.parse(line)); } catch { torn = true; break; }
+    }
+    // Start the next session from a clean, complete snapshot rather than
+    // appending after a torn line.
+    if (torn || lines.length > 1) compact();
   }
 
-  function persist() {
+  function compact() {
     if (!file) return;
     const out = Object.fromEntries(COLLECTIONS.map((name) => [name, [...data[name].values()]]));
-    writeFileSync(`${file}.tmp`, JSON.stringify(out));
+    const text = JSON.stringify(out);
+    writeFileSync(`${file}.tmp`, text);
     renameSync(`${file}.tmp`, file);
+    writeFileSync(journal, '');
+    snapshotBytes = Buffer.byteLength(text);
+    journalBytes = 0;
+  }
+
+  function record(entry) {
+    revision += 1;
+    if (!file) return;
+    const line = `${JSON.stringify(entry)}\n`;
+    appendFileSync(journal, line);
+    journalBytes += Buffer.byteLength(line);
+    if (journalBytes > Math.max(snapshotBytes, MIN_JOURNAL_BYTES)) compact();
   }
 
   const table = (name) => {
@@ -41,34 +100,41 @@ export function createStore({ file = null } = {}) {
 
   return {
     get(name, id) {
-      const record = table(name).get(id);
-      return record ? structuredClone(record) : null;
+      return table(name).get(id) || null;
     },
     has: (name, id) => table(name).has(id),
     list(name, predicate = () => true) {
-      return [...table(name).values()].filter(predicate).map((record) => structuredClone(record));
+      return [...table(name).values()].filter(predicate);
     },
     // Create only. For immutable collections this is the only way in.
     // Returns false, changing nothing, if the id is already taken.
-    insert(name, record) {
-      if (!record?.id) throw new Error(`A ${name} record needs an id`);
-      if (table(name).has(record.id)) return false;
-      table(name).set(record.id, structuredClone(record));
-      persist();
+    insert(name, value) {
+      if (!value?.id) throw new Error(`A ${name} record needs an id`);
+      if (table(name).has(value.id)) return false;
+      const stored = freeze(value);
+      table(name).set(stored.id, stored);
+      record({ op: 'put', name, record: stored });
       return true;
     },
     // Create or replace — mutable collections only.
-    put(name, record) {
+    put(name, value) {
       if (IMMUTABLE.has(name)) throw new Error(`${name} is immutable: insert a new record instead of changing one`);
-      if (!record?.id) throw new Error(`A ${name} record needs an id`);
-      table(name).set(record.id, structuredClone(record));
-      persist();
-      return record;
+      if (!value?.id) throw new Error(`A ${name} record needs an id`);
+      const stored = freeze(value);
+      table(name).set(stored.id, stored);
+      record({ op: 'put', name, record: stored });
+      return value;
     },
     remove(name, id) {
       if (IMMUTABLE.has(name)) throw new Error(`${name} is immutable: records are never removed`);
-      table(name).delete(id);
-      persist();
+      if (!table(name).delete(id)) return;
+      record({ op: 'remove', name, id });
     },
+    // Bumped by every write. Lets a caller cache anything derived from
+    // the store and know exactly when to throw it away.
+    revision: () => revision,
+    // Fold the journal into the snapshot now (on shutdown, or before
+    // reading the snapshot file directly).
+    compact,
   };
 }
