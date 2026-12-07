@@ -1,6 +1,6 @@
 {
   "name": "ai-production-studio",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Make films with AI and keep your hand on the send button: a Chrome extension for prompts and replies, and a local production studio for takes, canon and proxy-to-master.",
   "license": "MIT",

@@ -197,8 +197,8 @@ Releases are listed in the [changelog](CHANGELOG.md).
 
 Designed and built by [Daniel Teixeira-Gomes](https://github.com/waywardtech)
 at [The Far Edge](https://thefaredge.com), Fort Collins, Colorado, starting from a
-notebook of handwritten production notes, with [Claude Code](https://claude.com/claude-code)
-as a collaborator. The repository has no third-party code.
+notebook of handwritten production notes. The repository has no
+third-party code.
 
 AI Production Studio is not affiliated with OpenAI, Anthropic or Google.
 ChatGPT, Sora, Claude, Gemini and Flow are their owners' trademarks.

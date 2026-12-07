@@ -1,10 +1,20 @@
 # Changelog
 
-Edge Studio's version is the one in `extension/manifest.json`. The
-Production Studio is released with it. Dates are when the work reached
-`main`.
+Releases are named (v1a is the first public one) and published on the
+[releases page](https://github.com/waywardtech/AI-Production-Studio/releases).
+Each also has the numeric version Chrome requires, in
+`extension/manifest.json`. Edge Studio and the Production Studio are
+released together. Dates are when the work reached `main`.
 
-## Unreleased (planned as 0.12.0)
+## Unreleased
+
+Nothing yet.
+
+## v1a, alpha (7 December 2026), version 0.12.0
+
+The first public release. *Alpha* means the tools are complete and tested,
+but have not yet been run against everything live: see
+[what has and hasn't been proven](README.md#what-has-and-hasnt-been-proven).
 
 ### Production Studio (new)
 
