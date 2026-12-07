@@ -12,6 +12,8 @@ every take, every version of your story, and exactly how each shot was made.</p>
 <a href="PIPELINE_ARCHITECTURE.md">Architecture</a> ·
 <a href="CHANGELOG.md">Changelog</a></p>
 
+<p align="center"><a href="https://github.com/waywardtech/AI-Production-Studio/actions/workflows/ci.yml"><img src="https://github.com/waywardtech/AI-Production-Studio/actions/workflows/ci.yml/badge.svg" alt="CI status"></a></p>
+
 ![The Production Studio mid-shoot: five shots laid out as time, three mastered, two flagged out of sync because a character's costume changed in the Story Bible](docs/images/studio-storyboard.png)
 
 ## Why this exists
