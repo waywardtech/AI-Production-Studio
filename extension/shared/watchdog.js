@@ -1,4 +1,4 @@
-// Watchdogs — the rule that nothing in Edge Studio waits forever.
+// Watchdogs — the rule that nothing in Edge Prompt Studio waits forever.
 //
 // The extension coordinates work across contexts that can each stop
 // answering without failing: a Drive request that never returns, a chat

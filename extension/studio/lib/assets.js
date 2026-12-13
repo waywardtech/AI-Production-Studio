@@ -49,7 +49,7 @@ export function visibleAssets() {
 export function addAssets(assets) {
   const created = assets.map((fields) => newAsset({ ...fields, projectId: state.projectId }));
   state.assets.unshift(...created);
-  saveAssets(created).catch((err) => console.error('[Edge Studio] Saving assets failed:', err));
+  saveAssets(created).catch((err) => console.error('[Edge Prompt Studio] Saving assets failed:', err));
   render('assets');
   return created;
 }
@@ -396,7 +396,7 @@ async function readTextSafely(file) {
   try {
     return await readText(file);
   } catch (error) {
-    console.error('[Edge Studio] Could not read text file:', error);
+    console.error('[Edge Prompt Studio] Could not read text file:', error);
     return '';
   }
 }

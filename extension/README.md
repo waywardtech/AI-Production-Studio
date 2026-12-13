@@ -1,4 +1,4 @@
-# Edge Studio
+# Edge Prompt Studio
 
 A Chrome extension for The Far Edge studio's AI work: build prompts from
 reusable blocks and put them into ChatGPT, Claude or Gemini; capture what
@@ -13,12 +13,12 @@ box for you.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. **Load unpacked** → choose this `extension/` folder.
-3. Click the Edge Studio toolbar icon. The side panel opens with a short
-   "How Edge Studio works" guide at the top.
+3. Click the Edge Prompt Studio toolbar icon. The side panel opens with a short
+   "How Edge Prompt Studio works" guide at the top.
 
 ## Permissions and privacy
 
-Edge Studio has no server and no account. Everything it knows lives in
+Edge Prompt Studio has no server and no account. Everything it knows lives in
 your browser, and the only place any of it can travel to is your own
 Google Drive, after you connect it in Settings.
 
@@ -50,7 +50,7 @@ and hands over files you chose to attach. It does not watch you type, and
 it sends nothing anywhere — the side panel asks it for something and it
 answers.
 
-**Google scopes.** `drive.file` covers only files Edge Studio itself
+**Google scopes.** `drive.file` covers only files Edge Prompt Studio itself
 created — never the rest of your Drive — and `drive.appdata` is a hidden
 folder for its index. Neither is a sensitive scope. Importing media you
 already have in Drive needs `drive.readonly`, which is a separate grant,
@@ -130,7 +130,7 @@ last value you used is prefilled.
 
 **Optimize.** Rewrites the prompt for ChatGPT, Claude or Gemini using a
 chat you already have open (never a generator page, which can't answer).
-Edge Studio writes the request into that chat, you press Enter, it waits
+Edge Prompt Studio writes the request into that chat, you press Enter, it waits
 for the full answer, then shows the rewrite to edit, **Copy**, or
 **Replace builder**. The request tells the model to keep `<placeholders>`
 intact and to use headings rather than XML-style tags, which would come
@@ -204,7 +204,7 @@ wardrobe and so on from JSON directly (a list, `{assets:[…]}` or
 `{characters:[…]}`) or from notes via a chat.
 
 **Files.** An imported file's bytes are kept in this browser so they can be
-sent to a chat later, and mirrored to `Edge Studio/<Project>/Assets` in
+sent to a chat later, and mirrored to `Edge Prompt Studio/<Project>/Assets` in
 Drive. The tile badge says what a file is and whether it's actually here:
 an outlined badge means reference only — either over the 50 MB limit, or
 imported on another machine, in which case ✎ offers **Fetch file**.
@@ -212,7 +212,7 @@ imported on another machine, in which case ✎ offers **Fetch file**.
 **From Drive** browses the Drive you already have — walk folders, search by
 name, tick what you want. Google Docs come across as text into the in-box;
 everything else joins the asset pool with a link back to Drive. This reads
-files Edge Studio didn't create, so it needs its own permission: turn on
+files Edge Prompt Studio didn't create, so it needs its own permission: turn on
 **Allow Drive browsing** in Settings first.
 
 **Produce.** Choose the scope (this scene, a sequence, every scene), the
@@ -286,11 +286,11 @@ counted as working.
 
 ## Google Docs and Settings
 
-Connected, Edge Studio keeps a Google Doc for everything that's a
+Connected, Edge Prompt Studio keeps a Google Doc for everything that's a
 document, organised by project:
 
 ```
-Edge Studio/
+Edge Prompt Studio/
   <Project>/
     Prompts/          a Doc per saved prompt — edit the text under each [Heading]
     Replies/          a Doc per saved reply
@@ -303,9 +303,13 @@ Edge Studio/
 
 - **Edits in Google Docs come back** on the next sync — text under a
   prompt's `[Heading]`, a new heading as a new block, a fixed typo in a
-  reply or script, a renamed Doc. If it was also changed in Edge Studio
+  reply or script, a renamed Doc. If it was also changed in Edge Prompt Studio
   since, the later edit wins. A prompt Doc with every heading deleted is
   ignored rather than wiping the prompt. The shot list is one-way and says so.
+- **The folder used to be called "Edge Studio".** If you connected Drive
+  before the rename, the next sync renames that folder in place. Everything
+  inside stays where it is, and no second folder is made. A folder you
+  renamed yourself keeps your name.
 - **Deleting moves Docs to Drive's trash**, where they can be restored —
   delete dialogs say so when Google is connected.
 - **Tags and status** go into each Doc's Drive description, so Drive search
@@ -326,19 +330,19 @@ and shows the exact values to copy:
    URI Settings shows (`https://<extension-id>.chromiumapp.org/`).
 4. Paste the client ID into Settings → **Connect**.
 
-Edge Studio asks for `drive.file` (only files it creates — never the rest
+Edge Prompt Studio asks for `drive.file` (only files it creates — never the rest
 of your Drive) and `drive.appdata` (its hidden index). Neither is a
 sensitive scope, so there's no Google review.
 
 **Importing from your own Drive is a separate permission.** `drive.file`
-can't see a file Edge Studio didn't create, so browsing your Drive needs
+can't see a file Edge Prompt Studio didn't create, so browsing your Drive needs
 `drive.readonly`, asked for only when you turn on **Allow Drive browsing**
 in Settings and used only to read the files you pick. Google classes it as
 restricted: fine while your OAuth app stays in **Testing** with you as the
 test user, but publishing it would need Google's review. Turning it off
-stops Edge Studio asking for it; Google keeps the grant until you
+stops Edge Prompt Studio asking for it; Google keeps the grant until you
 Disconnect, which revokes everything. Access tokens live in
-session storage only. The extension ID comes from the folder Edge Studio
+session storage only. The extension ID comes from the folder Edge Prompt Studio
 is loaded from, so loading it from somewhere else changes the redirect URI;
 Settings always shows the current one.
 
@@ -361,7 +365,7 @@ sync is the confirmation.
 |---|---|
 | Core: projects, record store, migration (CORE-4) | ✅ |
 | Core: Google sign-in (CORE-1), Drive folders (CORE-3), Docs sync (CORE-4) | ✅ — live Google untested, see above |
-| Core: folder picker (CORE-2) | Superseded — Edge Studio owns an `Edge Studio/<Project>` tree instead |
+| Core: folder picker (CORE-2) | Superseded — Edge Prompt Studio owns an `Edge Prompt Studio/<Project>` tree instead |
 | Core: Status + tags (CORE-5) | ✅ Status on projects, productions, scenes, prompts, replies; custom tags on prompts, replies, assets |
 | Core: chat transcript export (CORE-6) | ❌ |
 | Core: backup / restore (CORE-7) | ✅ |
@@ -401,7 +405,7 @@ shared/               used by every page (and some by the background worker)
   migrate.js          brings data from earlier builds into projects
   tabs.js             open chat tabs and what they're called
   google-auth.js      signing in to Google; tokens kept per session
-  drive.js            the few Drive v3 calls Edge Studio makes
+  drive.js            the few Drive v3 calls Edge Prompt Studio makes
   docs-format.js      how records read as Docs, and how edits come back
   sync.js             pull, read back, push — the Google Docs sync engine
   sync-status.js      the "where is my work" line; delete-dialog wording

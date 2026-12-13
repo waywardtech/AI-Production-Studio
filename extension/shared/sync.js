@@ -1,8 +1,8 @@
 // Keeps the record store and Google Drive in step.
 //
-// What ends up in Drive, all inside one "Edge Studio" folder:
+// What ends up in Drive, all inside one "Edge Prompt Studio" folder:
 //
-//   Edge Studio/
+//   Edge Prompt Studio/
 //     <Project>/                  a folder per project
 //       Prompts/                  a Google Doc per saved prompt
 //       Replies/                  a Google Doc per saved reply
@@ -21,7 +21,7 @@
 //
 //   1. Pull   — index files newer than the local record are brought in.
 //               This is how a second machine catches up.
-//   2. Read   — Docs edited in Google Docs since Edge Studio last wrote
+//   2. Read   — Docs edited in Google Docs since Edge Prompt Studio last wrote
 //               them are read back into their records (prompts, replies,
 //               in-box/out-box documents). A local edit made after the
 //               Doc was changed wins instead.
@@ -49,7 +49,11 @@ import { DriveError } from './drive.js';
 import { NeedsReconnectError } from './google-auth.js';
 import { StallError } from './watchdog.js';
 
-export const ROOT_FOLDER_NAME = 'Edge Studio';
+export const ROOT_FOLDER_NAME = 'Edge Prompt Studio';
+// What the folder was called before the extension was renamed from Edge
+// Studio. A folder still carrying this default name is renamed in place.
+// Any other name was chosen by the person and is left alone.
+const FORMER_ROOT_FOLDER_NAMES = ['Edge Studio'];
 export const INDEX_SCHEMA = 1;
 
 // Parents before children: a production's folder lives in its project's
@@ -84,15 +88,28 @@ export function createSyncEngine({
 
   // ---------- folders ----------
 
+  // The folder is found by id or app property, never by name, so renaming
+  // it keeps every project, Doc and index pointing at the same place. The
+  // app property keeps its old "edgeStudio" key for the same reason.
+  async function renameIfFormerDefault(folder) {
+    if (FORMER_ROOT_FOLDER_NAMES.includes(folder.name)) {
+      await drive.update(folder.id, { name: ROOT_FOLDER_NAME });
+    }
+  }
+
   async function ensureRoot() {
     const google = (await store.getSetting('google', {})) || {};
     if (google.rootFolderId) {
       const existing = await drive.getFile(google.rootFolderId);
-      if (existing && !existing.trashed) return existing.id;
+      if (existing && !existing.trashed) {
+        await renameIfFormerDefault(existing);
+        return existing.id;
+      }
     }
     // A fresh machine, or the folder was trashed: look for one Edge
-    // Studio made before creating another.
+    // Prompt Studio made before creating another.
     const found = (await drive.findByAppProperty('edgeStudioRole', 'root')).find((f) => !f.trashed);
+    if (found) await renameIfFormerDefault(found);
     const root = found || (await drive.createFolder({ name: ROOT_FOLDER_NAME, appProperties: { edgeStudioRole: 'root' } }));
     if (!found) summary.created += 1;
     await store.updateSetting('google', { rootFolderId: root.id, rootFolderUrl: root.webViewLink || null });

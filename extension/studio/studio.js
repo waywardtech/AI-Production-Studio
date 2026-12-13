@@ -1,4 +1,4 @@
-// Edge Studio — Module 4, the video & media production pipeline.
+// Edge Prompt Studio — Module 4, the video & media production pipeline.
 //
 // A full-window extension page rather than a side-panel tab (spec
 // decision #11): the workspace is three columns wide plus a scene rail,
@@ -121,7 +121,7 @@ async function init() {
   await mountProjectBar(document.getElementById('project-bar'), {
     onChange: async (project) => {
       await loadProject(project);
-      document.title = `${project.name} — Edge Studio`;
+      document.title = `${project.name} — Edge Prompt Studio`;
       // Which asset files this machine holds is per project, so it is
       // re-read whenever the project changes.
       await refreshHeldBytes();
@@ -141,7 +141,7 @@ async function init() {
       const win = await chrome.windows.getCurrent();
       await chrome.sidePanel.open({ windowId: win.id });
     } catch {
-      showToast('Click the Edge Studio icon in the toolbar to open the composer beside this window.', 'warning');
+      showToast('Click the Edge Prompt Studio icon in the toolbar to open the composer beside this window.', 'warning');
     }
   });
 }

@@ -23,7 +23,7 @@ const prompt = {
   blocks: [{ id: 'a', type: 'scenario', text: 'Launch week.' }, { id: 'b', type: 'guard', text: 'No jargon.\nKeep it short.' }],
 };
 const doc = fmt.promptToDoc(prompt, blockTypes);
-eq([doc.name, doc.description], ['Brief', 'Edge Studio prompt · Status: Draft · Tags: apex'], 'name and searchable description');
+eq([doc.name, doc.description], ['Brief', 'Edge Prompt Studio prompt · Status: Draft · Tags: apex'], 'name and searchable description');
 eq(fmt.docToPromptBlocks(doc.text, prompt, blockTypes).map((b) => [b.id, b.type, b.text]),
   [['a', 'scenario', 'Launch week.'], ['b', 'guard', 'No jargon.\nKeep it short.']],
   'an untouched Doc reads back to the same blocks, multi-line text and custom types included');

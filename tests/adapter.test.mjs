@@ -130,7 +130,7 @@ console.log('\n--- attaching files ---');
 
 {
   eq(makeContext('example.com').attachFiles([{ name: 'a.png' }]).reason,
-    'Edge Studio does not handle this site.', 'an unknown site is refused');
+    'Edge Prompt Studio does not handle this site.', 'an unknown site is refused');
   // The site check comes first, so the empty case needs a site we handle.
   eq(makeContext('chatgpt.com').attachFiles([]).reason, 'No files to attach.', 'an empty batch is refused');
 }

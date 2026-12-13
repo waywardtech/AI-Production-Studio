@@ -3,12 +3,21 @@
 Releases are named (v1a is the first public one) and published on the
 [releases page](https://github.com/waywardtech/AI-Production-Studio/releases).
 Each also has the numeric version Chrome requires, in
-`extension/manifest.json`. Edge Studio and the Production Studio are
+`extension/manifest.json`. Edge Prompt Studio (named Edge Studio until v1a) and the Production Studio are
 released together. Dates are when the work reached `main`.
 
 ## Unreleased
 
-Nothing yet.
+- **Edge Studio is now Edge Prompt Studio**, under The Far Edge's naming
+  standard: *Edge* is the suite, *Prompt* is where prompts are made and
+  kept, and a *Studio* is a creative workspace. The new name shows in
+  Chrome, the side panel, the studio and the settings.
+- **The Google Drive folder follows the rename.** On its next sync, a
+  folder still called "Edge Studio" is renamed "Edge Prompt Studio" in
+  place, so every project, Doc and asset stays where it is and no second
+  folder is made. A folder you renamed yourself keeps your name.
+  Internal names (stored data, messages, Drive's app properties) keep
+  "edge-studio", so nothing already saved has to move.
 
 ## v1a, alpha (7 December 2026), version 0.12.0
 

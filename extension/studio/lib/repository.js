@@ -73,7 +73,7 @@ export function persist(production = activeProduction()) {
   if (production) dirty.add(production);
   clearTimeout(pending);
   pending = setTimeout(() => {
-    persistNow().catch((err) => console.error('[Edge Studio] Save failed:', err));
+    persistNow().catch((err) => console.error('[Edge Prompt Studio] Save failed:', err));
   }, 300);
 }
 

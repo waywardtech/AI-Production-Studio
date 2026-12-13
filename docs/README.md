@@ -4,7 +4,7 @@
 |---|---|
 | [README](../README.md) | What this is, why, and how to start |
 | [Production Studio guide](../pipeline/README.md) | Using the studio: Story Bible, takes, hand-offs, proxy and master, settings, API |
-| [Edge Studio guide](../extension/README.md) | Using the Chrome extension: install, prompts, replies, the studio, files, Google Docs |
+| [Edge Prompt Studio guide](../extension/README.md) | Using the Chrome extension: install, prompts, replies, the studio, files, Google Docs |
 | [Troubleshooting](TROUBLESHOOTING.md) | Symptom → cause → fix, for both tools |
 | [Pipeline architecture](../PIPELINE_ARCHITECTURE.md) | The studio's data model, proxy-to-master rules, job recovery, storage and performance |
 | [Harness changelog](../HARNESS_CHANGELOG.md) | The extension's timeout and watchdog rules |
