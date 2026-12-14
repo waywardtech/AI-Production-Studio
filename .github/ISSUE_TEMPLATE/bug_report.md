@@ -5,7 +5,7 @@ labels: bug
 ---
 
 **Which tool**
-Production Studio / Edge Studio
+Production Studio / Edge Prompt Studio
 
 **What you did**
 1.
@@ -18,10 +18,10 @@ Include any message shown, word for word.
 
 **Your setup**
 - OS:
-- Chrome version (Edge Studio), or Node version (`node --version`, Production Studio):
+- Chrome version (Edge Prompt Studio), or Node version (`node --version`, Production Studio):
 - Which chat site, if it involves one:
 
-**For Edge Studio:** paste the output of **Check page** from the side panel, if the problem is on a chat page.
+**For Edge Prompt Studio:** paste the output of **Check page** from the side panel, if the problem is on a chat page.
 
 **`npm test` output**, if anything failed.
 

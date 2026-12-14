@@ -9,7 +9,7 @@
 //
 // Scopes are the narrowest that do the job, and neither is "sensitive"
 // or "restricted" in Google's terms, so no verification review is needed:
-//   drive.file     only files Edge Studio itself created — its folders and
+//   drive.file     only files Edge Prompt Studio itself created — its folders and
 //                  Docs — never the rest of your Drive
 //   drive.appdata  a hidden app-data folder for the index that lets any
 //                  machine rebuild blocks, scenes and tags from Drive
@@ -27,7 +27,7 @@ export const SCOPES = [
 ];
 
 // Browsing the Drive you already have is a separate, bigger ask, so it
-// is a separate grant. drive.file can only ever see files Edge Studio
+// is a separate grant. drive.file can only ever see files Edge Prompt Studio
 // made, which is exactly wrong for "import that folder of plates I
 // shot last year" — reading those needs drive.readonly.
 //
@@ -147,7 +147,7 @@ async function runFlow({ interactive, browse = null }) {
   const missing = SCOPES.filter((scope) => !result.granted.includes(scope));
   if (result.granted.length && missing.length) {
     throw new Error(
-      `Edge Studio needs both Drive permissions. Missing: ${missing
+      `Edge Prompt Studio needs both Drive permissions. Missing: ${missing
         .map((s) => s.split('/').pop())
         .join(', ')}. Connect again and leave both ticked.`
     );
@@ -204,7 +204,7 @@ export async function enableBrowsing() {
   return true;
 }
 
-// Turning it off stops Edge Studio asking for the permission and hides
+// Turning it off stops Edge Prompt Studio asking for the permission and hides
 // the browser. Google keeps the grant until the connection is revoked,
 // which Disconnect does.
 export async function disableBrowsing() {

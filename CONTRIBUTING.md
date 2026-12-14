@@ -19,7 +19,7 @@ will not be merged, however useful it is otherwise.
    for the optional browser tests is the one exception, and is never
    shipped.)
 3. **Nothing leaves the computer** except what the person sends to a chat
-   site and, in Edge Studio, Google Drive once connected.
+   site and, in Edge Prompt Studio, Google Drive once connected.
 4. **History is never rewritten.** Story Bible versions, recipes, takes
    and stored files are written once. An edit makes a new record.
 5. **Say what isn't proven.** If something hasn't been checked against a
@@ -34,7 +34,7 @@ npm test              # every Node test, both tools
 npm run studio        # the Production Studio on http://localhost:4173
 ```
 
-Node 20 or later. For Edge Studio, load `extension/` unpacked in Chrome.
+Node 20 or later. For Edge Prompt Studio, load `extension/` unpacked in Chrome.
 
 The optional real-browser tests for the extension:
 
@@ -51,8 +51,8 @@ npm run test:browser
 | `pipeline/server.mjs` | The HTTP layer, and nothing else |
 | `pipeline/ui/` | The page: plain HTML, CSS and ES modules |
 | `pipeline/tests/` | One file per concern; `run.mjs` runs them each in its own process |
-| `extension/` | Edge Studio. `shared/` is used by every page; see the [code layout](extension/README.md#code-layout) |
-| `tests/` | Edge Studio's Node tests (against a fake `chrome.*`) and `tests/browser/` |
+| `extension/` | Edge Prompt Studio. `shared/` is used by every page; see the [code layout](extension/README.md#code-layout) |
+| `tests/` | Edge Prompt Studio's Node tests (against a fake `chrome.*`) and `tests/browser/` |
 
 The rules a change must keep are written down:
 [PIPELINE_ARCHITECTURE.md](PIPELINE_ARCHITECTURE.md) for the studio, and

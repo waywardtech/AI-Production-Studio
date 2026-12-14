@@ -1,4 +1,4 @@
-// Edge Studio — chat page adapter (content script)
+// Edge Prompt Studio — chat page adapter (content script)
 // Covers: M1-8 (injection), M1.5-4/M1.5-5 (Claude + Gemini adapters),
 //         M2-1/M2-2 (response + selection capture),
 //         M1-10/M1.5-8 (best-effort usage scrape)
@@ -137,7 +137,7 @@ function insertIntoTextarea(el, text) {
 function injectPrompt(text) {
   const platform = currentPlatform();
   if (!platform) {
-    return { success: false, reason: 'Edge Studio does not handle this site.' };
+    return { success: false, reason: 'Edge Prompt Studio does not handle this site.' };
   }
 
   const target = findInput(platform);
@@ -277,7 +277,7 @@ function attachViaDrop(platform, files) {
 
 function attachFiles(files) {
   const platform = currentPlatform();
-  if (!platform) return { success: false, reason: 'Edge Studio does not handle this site.' };
+  if (!platform) return { success: false, reason: 'Edge Prompt Studio does not handle this site.' };
   if (!files.length) return { success: false, reason: 'No files to attach.' };
 
   const attempt = attachViaFileInput(platform, files) || attachViaPaste(platform, files) || attachViaDrop(platform, files);
@@ -329,7 +329,7 @@ function countFor(selector) {
 function probePage() {
   const platform = currentPlatform();
   if (!platform) {
-    return { success: false, reason: 'Edge Studio does not handle this site.', url: location.href };
+    return { success: false, reason: 'Edge Prompt Studio does not handle this site.', url: location.href };
   }
 
   const inputTried = platform.inputSelectors.map((selector) => ({ selector, count: countFor(selector) }));
@@ -399,7 +399,7 @@ function findAssistantTurns(platform) {
 function captureLatestResponse() {
   const platform = currentPlatform();
   if (!platform) {
-    return { success: false, reason: 'Edge Studio does not handle this site.' };
+    return { success: false, reason: 'Edge Prompt Studio does not handle this site.' };
   }
 
   if (platform.kind === 'generator') {
@@ -489,7 +489,7 @@ function num(raw) {
 function captureUsage() {
   const platform = currentPlatform();
   if (!platform) {
-    return { success: false, reason: 'Edge Studio does not handle this site.' };
+    return { success: false, reason: 'Edge Prompt Studio does not handle this site.' };
   }
 
   // Scan visible text only. innerText already skips hidden nodes, which

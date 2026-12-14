@@ -1,4 +1,4 @@
-// Edge Studio — Settings: connecting Google Docs, and backups.
+// Edge Prompt Studio — Settings: connecting Google Docs, and backups.
 
 import { migrate } from '../shared/migrate.js';
 import { COLLECTIONS, getSetting, list, subscribe, updateSetting } from '../shared/store.js';
@@ -48,7 +48,7 @@ async function renderGoogle() {
     const link = $('google-folder-link');
     if (google.rootFolderUrl) {
       link.href = google.rootFolderUrl;
-      link.textContent = 'Open “Edge Studio” in Drive ↗';
+      link.textContent = 'Open “Edge Prompt Studio” in Drive ↗';
     } else {
       link.removeAttribute('href');
       link.textContent = 'Created on the first sync';
@@ -63,7 +63,7 @@ async function renderGoogle() {
     const browsing = !!google.browseEnabled;
     $('browse-state').textContent = browsing
       ? 'On — “From Drive” in the studio can read files you pick.'
-      : 'Off — only the files Edge Studio created are visible to it.';
+      : 'Off — only the files Edge Prompt Studio created are visible to it.';
     $('enable-browse-btn').classList.toggle('hidden', browsing);
     $('disable-browse-btn').classList.toggle('hidden', !browsing);
   }
@@ -124,7 +124,7 @@ function describeSummary(summary) {
 async function runDisconnect() {
   const confirmed = await openModal({
     title: 'Disconnect Google Docs?',
-    body: 'Edge Studio stops syncing from this browser. Everything stays here, and your Docs and folders stay in Drive — reconnect any time to pick up again.',
+    body: 'Edge Prompt Studio stops syncing from this browser. Everything stays here, and your Docs and folders stay in Drive — reconnect any time to pick up again.',
     confirmLabel: 'Disconnect',
     danger: true,
   });
@@ -198,7 +198,7 @@ async function importBackup(file) {
     return;
   }
   if (payload?.format !== BACKUP_FORMAT || typeof payload.data !== 'object') {
-    showToast("That isn't an Edge Studio backup.", 'warning');
+    showToast("That isn't an Edge Prompt Studio backup.", 'warning');
     return;
   }
 
@@ -239,7 +239,7 @@ async function init() {
 
   $('redirect-uri').textContent = redirectUri();
   $('extension-id').textContent = chrome.runtime.id;
-  $('version').textContent = `Edge Studio ${chrome.runtime.getManifest().version}`;
+  $('version').textContent = `Edge Prompt Studio ${chrome.runtime.getManifest().version}`;
 
   $('google-setup').addEventListener('toggle', () => {
     $('google-setup').dataset.userToggled = '1';

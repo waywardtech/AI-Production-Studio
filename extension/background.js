@@ -1,4 +1,4 @@
-// Edge Studio — background service worker
+// Edge Prompt Studio — background service worker
 // Covers: M1-1 (extension scaffold), M1-5/M1.5-6 (tab detection across
 // ChatGPT, Claude and Gemini), M1-7/M1-8 (send-to-tab relay), and
 // CORE-4 (keeping the record store in step with Google Docs).
@@ -30,9 +30,9 @@ const SYNC_STALL_MS = 6 * 60 * 1000;
 chrome.runtime.onInstalled.addListener(() => {
   migrate()
     .then((result) => {
-      if (result.migrated) console.log('[Edge Studio] Migrated stored data:', result);
+      if (result.migrated) console.log('[Edge Prompt Studio] Migrated stored data:', result);
     })
-    .catch((error) => console.error('[Edge Studio] Migration failed:', error));
+    .catch((error) => console.error('[Edge Prompt Studio] Migration failed:', error));
   chrome.alarms.create(SYNC_ALARM, { periodInMinutes: SYNC_EVERY_MINUTES });
 });
 
@@ -80,7 +80,7 @@ const syncFlight = createSingleFlight(({ signal, beat }) => engine.run({ signal,
   what: 'Sync',
   // The stuck run can't report its own failure, so it is reported here.
   onStall: async (error) => {
-    console.error('[Edge Studio] Sync stalled:', error.message);
+    console.error('[Edge Prompt Studio] Sync stalled:', error.message);
     await updateSetting('google', {
       status: 'error',
       lastError: `${error.message} Nothing was lost — it will run again at the next sync.`,
@@ -95,7 +95,7 @@ async function runSync() {
   try {
     return await syncFlight.start();
   } catch (error) {
-    console.error('[Edge Studio] Sync failed:', error);
+    console.error('[Edge Prompt Studio] Sync failed:', error);
     return undefined;
   }
 }
@@ -118,7 +118,7 @@ clearStaleSyncing()
   .then((wasStale) => {
     if (wasStale) scheduleSync(500);
   })
-  .catch((error) => console.error('[Edge Studio] Could not check for an interrupted sync:', error));
+  .catch((error) => console.error('[Edge Prompt Studio] Could not check for an interrupted sync:', error));
 
 // Records changed by a page (not by this worker's own sync) are due for
 // upload. Connecting Google starts a first sync straight away.
@@ -137,7 +137,7 @@ subscribe((events) => {
 // Open the side panel when the toolbar icon is clicked.
 chrome.sidePanel
   .setPanelBehavior({ openPanelOnActionClick: true })
-  .catch((error) => console.error('[Edge Studio] setPanelBehavior failed:', error));
+  .catch((error) => console.error('[Edge Prompt Studio] setPanelBehavior failed:', error));
 
 // --- M1-5 / M1.5-6: Tab detection ---
 // The side panel asks the background worker for the current list of
@@ -234,7 +234,7 @@ async function browseGuard() {
   return {
     success: false,
     needsPermission: true,
-    reason: 'Turn on Drive browsing in Settings first — reading files Edge Studio did not create needs its own permission.',
+    reason: 'Turn on Drive browsing in Settings first — reading files Edge Prompt Studio did not create needs its own permission.',
   };
 }
 

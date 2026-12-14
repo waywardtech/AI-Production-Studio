@@ -1,4 +1,4 @@
-// A small Google Drive v3 client — only the calls Edge Studio makes.
+// A small Google Drive v3 client — only the calls Edge Prompt Studio makes.
 //
 // Documents are created as real Google Docs by uploading plain text with
 // the Docs mime type: Drive converts it on the way in, which puts the Doc
@@ -168,7 +168,7 @@ export function createDrive({
       }
     },
 
-    // Finds files Edge Studio tagged with an app property. drive.file only
+    // Finds files Edge Prompt Studio tagged with an app property. drive.file only
     // lets the extension see files it created, so this can't match
     // anything of Dan's by accident.
     async findByAppProperty(key, value, { parentId } = {}) {
@@ -179,7 +179,7 @@ export function createDrive({
 
     // ---------- browsing the Drive that was already there ----------
     //
-    // These are the only calls that reach beyond files Edge Studio made,
+    // These are the only calls that reach beyond files Edge Prompt Studio made,
     // and they only work once Drive browsing has been granted in
     // Settings. One page at a time: a folder of a thousand plates should
     // not be one request, and the browser only shows a screenful anyway.
@@ -301,7 +301,7 @@ export function createDrive({
       });
     },
 
-    // Trash, not delete: anything Edge Studio removes can be restored
+    // Trash, not delete: anything Edge Prompt Studio removes can be restored
     // from Drive's trash. A file already gone counts as done.
     async trash(id) {
       try {

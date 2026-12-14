@@ -1,4 +1,4 @@
-<p align="center"><img src="extension/icons/icon-128.png" width="96" alt="Edge Studio icon"></p>
+<p align="center"><img src="extension/icons/icon-128.png" width="96" alt="Edge Prompt Studio icon"></p>
 
 <h1 align="center">AI Production Studio</h1>
 
@@ -8,7 +8,7 @@ every take, every version of your story, and exactly how each shot was made.</p>
 
 <p align="center"><a href="#start">Start</a> ·
 <a href="pipeline/README.md">Production Studio guide</a> ·
-<a href="extension/README.md">Edge Studio guide</a> ·
+<a href="extension/README.md">Edge Prompt Studio guide</a> ·
 <a href="PIPELINE_ARCHITECTURE.md">Architecture</a> ·
 <a href="CHANGELOG.md">Changelog</a></p>
 
@@ -50,8 +50,8 @@ has left behind.<br><br>
 <a href="pipeline/README.md">Guide →</a></td>
 </tr>
 <tr>
-<td width="64%"><img src="docs/images/extension-studio.png" alt="Edge Studio's studio page: scenes, an asset pool, a running order of filled-in blocks, and a shot prompt written for Sora"></td>
-<td width="36%"><b>Edge Studio</b> &nbsp;<code>extension/</code><br><br>
+<td width="64%"><img src="docs/images/extension-studio.png" alt="Edge Prompt Studio's studio page: scenes, an asset pool, a running order of filled-in blocks, and a shot prompt written for Sora"></td>
+<td width="36%"><b>Edge Prompt Studio</b> &nbsp;<code>extension/</code><br><br>
 A Chrome extension that sits beside ChatGPT, Claude, Gemini, Sora and Flow. Build prompts from
 reusable blocks and put them in the chat's input box. Capture what comes back. Turn a script into
 shots, attach your reference files, and keep everything organised by project, in Google Docs if you
@@ -121,14 +121,14 @@ straight away. Pick ChatGPT or Gemini under **Stills** in the header, select a
 shot, and press **Hand off proxy**. The [guide](pipeline/README.md) covers
 the rest.
 
-**Edge Studio:** needs Chrome 114 or later.
+**Edge Prompt Studio:** needs Chrome 114 or later.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. **Load unpacked** and choose the `extension/` folder.
 3. Click the toolbar icon. The side panel opens with a four-step guide.
 
 Google Docs sync is optional and uses an OAuth client you create under your
-own Google account; the [Edge Studio guide](extension/README.md#google-docs-and-settings)
+own Google account; the [Edge Prompt Studio guide](extension/README.md#google-docs-and-settings)
 walks through it.
 
 ## Your work and your data
@@ -140,12 +140,12 @@ walks through it.
 - **The Production Studio** keeps everything in `pipeline/.data/` on your
   computer. It only answers to `localhost`, and refuses requests from other
   websites.
-- **Edge Studio** keeps your work in the browser. The only network calls it
+- **Edge Prompt Studio** keeps your work in the browser. The only network calls it
   makes are to Google Drive, and only after you connect it. It asks for
   access only to the files it creates.
 
 The extension's permissions, each with its reason, are listed in the
-[Edge Studio guide](extension/README.md#permissions-and-privacy). How to
+[Edge Prompt Studio guide](extension/README.md#permissions-and-privacy). How to
 report a vulnerability, and what each tool defends against, is in
 [SECURITY.md](SECURITY.md).
 
@@ -154,7 +154,7 @@ report a vulnerability, and what each tool defends against, is in
 These need live services to confirm, so they are said plainly here rather
 than left for you to discover:
 
-- **The chat sites' markup.** Edge Studio finds each site's input box and
+- **The chat sites' markup.** Edge Prompt Studio finds each site's input box and
   attach button with selectors, which break when a site is redesigned.
   **Check page** in the side panel reports, on the page in front of you, what
   Insert, Attach and Capture would actually find.
@@ -170,7 +170,7 @@ than left for you to discover:
 | Path | What it holds |
 |---|---|
 | `pipeline/` | The Production Studio: service (`src/`), server, page (`ui/`), tests. [Guide](pipeline/README.md) |
-| `extension/` | Edge Studio, the Chrome extension. Load this folder unpacked. [Guide](extension/README.md) |
+| `extension/` | Edge Prompt Studio, the Chrome extension. Load this folder unpacked. [Guide](extension/README.md) |
 | `tests/` | The extension's tests: Node, plus real-browser tests in `tests/browser/` |
 | `docs/` | The product spec, ticket lists, [troubleshooting](docs/TROUBLESHOOTING.md), and the [documentation index](docs/README.md) |
 | `PIPELINE_ARCHITECTURE.md` | The studio's asset model, proxy-to-master rules, job recovery and storage |
@@ -185,10 +185,10 @@ covers the rest.
 | Part | State |
 |---|---|
 | **Production Studio**: Story Bible, versioned takes, prompt compiler, consistency checks, proxy → master, hand-offs, routing and bake-offs, job recovery | Built and tested. No model API is connected yet, by design: hand-offs use your subscriptions, and built-in mocks stand in for testing |
-| **Edge Studio core**: projects, one shared record store, backup and restore, usage meters | Built |
-| **Edge Studio prompts**: composer, variables, optimize, insert into ChatGPT, Claude, Gemini, Sora, Flow | Built |
-| **Edge Studio replies**: capture, save, reuse, send to the studio | Built. Gemini's native save and the reformat pipeline are open |
-| **Edge Studio production**: scenes, assets, shot builder, Produce, review, dailies | Built. Some extras are open |
+| **Edge Prompt Studio core**: projects, one shared record store, backup and restore, usage meters | Built |
+| **Edge Prompt Studio prompts**: composer, variables, optimize, insert into ChatGPT, Claude, Gemini, Sora, Flow | Built |
+| **Edge Prompt Studio replies**: capture, save, reuse, send to the studio | Built. Gemini's native save and the reformat pipeline are open |
+| **Edge Prompt Studio production**: scenes, assets, shot builder, Produce, review, dailies | Built. Some extras are open |
 | **Files**: import from disk or Drive, keep them, attach them to a chat | Built. Attach selectors not yet confirmed on the live sites (see above) |
 | **Google Docs sync** | Built. Tested against a simulated Drive only |
 | **Visual reference pipeline** (Module 3 of the spec) | Specified, not built |

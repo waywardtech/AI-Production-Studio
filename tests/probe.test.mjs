@@ -85,7 +85,7 @@ console.log('--- what the probe sees ---');
 
 {
   const report = probe('example.com');
-  eq([report.success, report.reason], [false, 'Edge Studio does not handle this site.'], 'an unhandled site is refused');
+  eq([report.success, report.reason], [false, 'Edge Prompt Studio does not handle this site.'], 'an unhandled site is refused');
 }
 
 {

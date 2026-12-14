@@ -1,4 +1,4 @@
-// Edge Studio — side panel entry point.
+// Edge Prompt Studio — side panel entry point.
 //
 // This file only wires modules together and starts them. The work lives
 // in lib/, one module per concern:

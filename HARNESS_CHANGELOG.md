@@ -1,6 +1,6 @@
 # Harness changelog
 
-What stops Edge Studio from waiting forever, and the rules that keep it
+What stops Edge Prompt Studio from waiting forever, and the rules that keep it
 that way.
 
 "Harness" here means the coordination layer: the code that moves work
@@ -119,7 +119,7 @@ The audit this came from was written for a multi-agent LLM harness. Two
 of its four classes have no counterpart in this codebase, and nothing
 was built to stand in for them:
 
-- **Context compaction.** Edge Studio never calls a model (spec decision
+- **Context compaction.** Edge Prompt Studio never calls a model (spec decision
   #4), so there is no message history to prune.
 - **Sub-agent heartbeats and step budgets.** There are no sub-agents.
   The nearest equivalent, the sync engine's progress beat, is invariant 3.

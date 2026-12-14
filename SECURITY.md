@@ -42,7 +42,7 @@ Imported files are stored and served as they are, with the type the
 browser gave them on upload. The studio only displays files that you
 imported yourself.
 
-### Edge Studio (`extension/`)
+### Edge Prompt Studio (`extension/`)
 
 | Risk | Defence |
 |---|---|
@@ -54,7 +54,7 @@ imported yourself.
 | Acting without you | It never presses send. Prompts and files wait in the input box. |
 
 Every permission is listed with its reason in the
-[Edge Studio guide](extension/README.md#permissions-and-privacy).
+[Edge Prompt Studio guide](extension/README.md#permissions-and-privacy).
 
 ## Out of scope
 

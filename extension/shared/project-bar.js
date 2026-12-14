@@ -96,7 +96,7 @@ export async function mountProjectBar(container, { onChange }) {
   let queued = null;
   const scheduleRefresh = () => {
     clearTimeout(queued);
-    queued = setTimeout(() => refresh().catch((e) => console.error('[Edge Studio]', e)), 30);
+    queued = setTimeout(() => refresh().catch((e) => console.error('[Edge Prompt Studio]', e)), 30);
   };
 
   subscribe((events) => {

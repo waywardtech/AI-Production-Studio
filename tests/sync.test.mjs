@@ -62,9 +62,9 @@ console.log('--- first sync builds the folder tree and the Docs ---');
   const summary = await engine().run();
   eq([summary.pushed, summary.errors.length], [7, 0], 'all seven records pushed, no errors');
 
-  const [root] = driveFake.byName('Edge Studio');
+  const [root] = driveFake.byName('Edge Prompt Studio');
   const [apex] = driveFake.byName('Apex');
-  eq([!!root, apex.parents[0] === root.id], [true, true], 'Edge Studio/Apex');
+  eq([!!root, apex.parents[0] === root.id], [true, true], 'Edge Prompt Studio/Apex');
   eq(driveFake.childrenOf(apex.id).map((f) => f.name).sort(), ['Assets', 'Productions', 'Prompts', 'Replies'], 'project holds Prompts, Replies, Productions, Assets');
 
   const [promptsFolder] = driveFake.childrenOf(apex.id).filter((f) => f.name === 'Prompts');
@@ -154,11 +154,11 @@ console.log('\n--- both sides edited: the later edit wins ---');
   const meta = await store.getSyncMeta('replies', reply.id);
   driveFake.editDoc(meta.docId, docText(meta.docId).replace(/Four.*$/, 'edited in Docs first'));
   await sleep(10);
-  r.text = 'edited in Edge Studio later';
+  r.text = 'edited in Edge Prompt Studio later';
   await store.put('replies', r);
   await engine().run();
-  eq([(await store.get('replies', reply.id)).text, docText(meta.docId).endsWith('edited in Edge Studio later')], [
-    'edited in Edge Studio later', true,
+  eq([(await store.get('replies', reply.id)).text, docText(meta.docId).endsWith('edited in Edge Prompt Studio later')], [
+    'edited in Edge Prompt Studio later', true,
   ], 'the local edit was later, so it wins and rewrites the Doc');
 }
 
@@ -210,8 +210,8 @@ console.log('\n--- a second machine catches up without duplicating anything ---'
 
   const filesBefore = driveFake.files.size;
   const second = await engine().run();
-  eq([second.pushed, driveFake.files.size === filesBefore, driveFake.byName('Edge Studio').length], [0, true, 1],
-    'no duplicate folders or Docs, and only one Edge Studio folder');
+  eq([second.pushed, driveFake.files.size === filesBefore, driveFake.byName('Edge Prompt Studio').length], [0, true, 1],
+    'no duplicate folders or Docs, and only one Edge Prompt Studio folder');
 
   // Machine B edits; machine A's view of Drive picks it up.
   const p = await store.get('prompts', prompt.id);

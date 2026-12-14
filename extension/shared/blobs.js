@@ -1,6 +1,6 @@
 // The byte store — where an imported file's actual content lives.
 //
-// Everything else in Edge Studio is small text records in
+// Everything else in Edge Prompt Studio is small text records in
 // chrome.storage.local, which is the wrong home for a 20 MB clip: it's
 // read whole, it's cloned on every get, and a page that lists assets
 // would drag every byte of every file through memory to show a grid of

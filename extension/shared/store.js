@@ -1,4 +1,4 @@
-// The record store — every piece of Edge Studio's data goes through here,
+// The record store — every piece of Edge Prompt Studio's data goes through here,
 // from every page and from the background worker.
 //
 // Layout in chrome.storage.local:

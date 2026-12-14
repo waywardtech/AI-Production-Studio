@@ -17,7 +17,7 @@ export function render(...names) {
   names.forEach((name) => {
     const fn = renderers.get(name);
     if (fn) fn();
-    else console.warn(`[Edge Studio] No renderer registered for "${name}".`);
+    else console.warn(`[Edge Prompt Studio] No renderer registered for "${name}".`);
   });
 }
 

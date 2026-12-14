@@ -2,13 +2,13 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>Edge Studio — Settings</title>
+  <title>Edge Prompt Studio — Settings</title>
   <link rel="stylesheet" href="settings.css" />
 </head>
 <body class="settings">
   <main class="settings-page">
     <header class="settings-header">
-      <h1>Edge Studio settings</h1>
+      <h1>Edge Prompt Studio settings</h1>
       <p class="subtitle">Google Docs, backups, and what's stored where.</p>
     </header>
 
@@ -21,14 +21,14 @@
 
       <p class="lead">When connected, every prompt, reply, script and dailies report
         is kept as a Google Doc, organised in folders by project — and edits you make
-        in Google Docs come back into Edge Studio.</p>
+        in Google Docs come back into Edge Prompt Studio.</p>
 
       <!-- Connected -->
       <div id="google-connected" class="hidden">
         <dl class="facts">
           <dt>Account</dt><dd id="google-account">—</dd>
           <dt>Last sync</dt><dd id="google-last-sync">—</dd>
-          <dt>Folder</dt><dd><a id="google-folder-link" href="#" target="_blank" rel="noopener">Open “Edge Studio” in Drive ↗</a></dd>
+          <dt>Folder</dt><dd><a id="google-folder-link" href="#" target="_blank" rel="noopener">Open “Edge Prompt Studio” in Drive ↗</a></dd>
         </dl>
         <p id="google-error" class="error-line hidden"></p>
         <div class="row">
@@ -40,7 +40,7 @@
           folders stay in your Drive, untouched.</p>
 
         <h3 class="sub-head">Importing from your Drive</h3>
-        <p class="hint">Edge Studio normally sees only the files it created itself.
+        <p class="hint">Edge Prompt Studio normally sees only the files it created itself.
           Browsing the rest of your Drive — to import media, scripts or documents you
           already have — needs its own permission, which Google asks for separately.
           It is used for reading files you pick, nothing else.</p>
@@ -58,7 +58,7 @@
       <!-- Ready to connect -->
       <div id="google-ready" class="hidden">
         <p>Your client ID is saved. Connect to choose your Google account and allow
-          access to the files Edge Studio creates.</p>
+          access to the files Edge Prompt Studio creates.</p>
         <div class="row">
           <button id="connect-btn">Connect Google</button>
           <button id="change-client-btn" class="secondary">Change client ID</button>
@@ -101,7 +101,7 @@
               <button id="copy-redirect-btn" class="secondary compact">Copy</button>
             </div>
             <p class="hint">This address is tied to this copy of the extension (ID
-              <code id="extension-id">…</code>). If you load Edge Studio from a different
+              <code id="extension-id">…</code>). If you load Edge Prompt Studio from a different
               folder, its ID and this address change, and the redirect URI in Google Cloud
               needs updating to match.</p>
           </li>
@@ -115,7 +115,7 @@
             </div>
           </li>
         </ol>
-        <p class="hint">Edge Studio asks for two narrow permissions: access to
+        <p class="hint">Edge Prompt Studio asks for two narrow permissions: access to
           <strong>only the files it creates</strong> (not the rest of your Drive), and a
           hidden app-data folder for its index. Neither is a “sensitive” scope, so no
           Google verification is needed.</p>
@@ -125,7 +125,7 @@
     <!-- ---------------- WHAT GOES WHERE ---------------- -->
     <section class="card">
       <h2>What goes where in Drive</h2>
-<pre class="tree">Edge Studio/
+<pre class="tree">Edge Prompt Studio/
   <em>Project</em>/
     Prompts/        a Doc per saved prompt — edit the text under each [Heading]
     Replies/        a Doc per saved reply
@@ -134,7 +134,7 @@
       <em>Production</em>/   its generated shot list
         In-box/     a Doc per script or note
         Out-box/    a Doc per dailies report</pre>
-      <p class="hint">Deleting something in Edge Studio moves its Doc to your Drive
+      <p class="hint">Deleting something in Edge Prompt Studio moves its Doc to your Drive
         trash, so it can be restored. Asset references, block types, scenes and tags are
         kept in a small hidden index, which is how a second computer picks up exactly where
         this one left off.</p>

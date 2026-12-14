@@ -26,7 +26,7 @@ with what you did, what you expected and what happened.
 | The demo film came back | `DATA_FILE` pointed at a new, empty place | Start with the `DATA_FILE` your film is in |
 | Starting over | | Stop the studio and move `pipeline/.data/` aside. The next start creates the demo again |
 
-## Edge Studio
+## Edge Prompt Studio
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -44,5 +44,5 @@ with what you did, what you expected and what happened.
 ## Still stuck
 
 Run the tests (`npm test`) to confirm the code itself is sound on your
-machine, and include the output in your issue. For Edge Studio, the text
+machine, and include the output in your issue. For Edge Prompt Studio, the text
 from **Check page** is the most useful thing you can send.

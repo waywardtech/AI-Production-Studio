@@ -36,7 +36,7 @@ export async function copyToClipboard(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch (err) {
-    console.error('[Edge Studio] Clipboard write failed:', err);
+    console.error('[Edge Prompt Studio] Clipboard write failed:', err);
     return false;
   }
 }

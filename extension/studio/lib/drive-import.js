@@ -1,6 +1,6 @@
 // Importing from the Drive you already have (M5-3).
 //
-// Everything else in Edge Studio works on files it made itself, which
+// Everything else in Edge Prompt Studio works on files it made itself, which
 // is all drive.file can see. Bringing in a folder of plates shot last
 // year is the opposite case, so this is the one place that reads the
 // rest of Drive — behind its own permission, granted in Settings and
@@ -352,7 +352,7 @@ async function importPicked(files, category) {
   if (texts.length && onDriveTexts) await onDriveTexts(texts);
   if (failures.length) {
     showToast(`${failures.length} didn't come across: ${failures[0]}`, 'warning');
-    console.error('[Edge Studio] Drive import failures:', failures);
+    console.error('[Edge Prompt Studio] Drive import failures:', failures);
   }
 }
 

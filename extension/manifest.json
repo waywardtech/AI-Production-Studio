@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Edge Studio",
-  "short_name": "Edge Studio",
+  "name": "Edge Prompt Studio",
+  "short_name": "Edge Prompt",
   "version": "0.12.0",
   "version_name": "v1a",
   "description": "Prompts for ChatGPT, Claude and Gemini; reply capture; Sora and Veo shot production; import media from your disk or Drive and send it with the prompt. Organised by project, kept in Google Docs.",
@@ -36,7 +36,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Open Edge Studio",
+    "default_title": "Open Edge Prompt Studio",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

@@ -188,7 +188,7 @@ export async function storeBytes(file, { blobId = newBlobId() } = {}) {
     await blobs.put(blobId, file, { name: file.name, type: file.type });
     return { ...ref, blobId, stored: true };
   } catch (error) {
-    console.error('[Edge Studio] Could not store file bytes:', error);
+    console.error('[Edge Prompt Studio] Could not store file bytes:', error);
     return { ...ref, storeError: error.message };
   }
 }
