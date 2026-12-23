@@ -3,8 +3,8 @@
 <h1 align="center">AI Production Studio</h1>
 
 <p align="center"><b>Make films with AI, and keep your hand on the send button.</b><br>
-A prompt workshop that lives beside your chats, and a production studio that remembers<br>
-every take, every version of your story, and exactly how each shot was made.</p>
+Two tools: a <b>Chrome extension</b> that keeps your prompts beside your chats, and a <b>local web app</b><br>
+that remembers every take, every version of your story, and exactly how each shot was made.</p>
 
 <p align="center"><a href="#start">Start</a> ·
 <a href="pipeline/README.md">Production Studio guide</a> ·
@@ -15,6 +15,7 @@ every take, every version of your story, and exactly how each shot was made.</p>
 <p align="center"><a href="https://github.com/waywardtech/AI-Production-Studio/actions/workflows/ci.yml"><img src="https://github.com/waywardtech/AI-Production-Studio/actions/workflows/ci.yml/badge.svg" alt="CI status"></a></p>
 
 ![The Production Studio mid-shoot: five shots laid out as time, three mastered, two flagged out of sync because a character's costume changed in the Story Bible](docs/images/studio-storyboard.png)
+<sub>The Production Studio with its demo film. The coloured shapes are placeholder shots from the built-in mock generator, not AI output.</sub>
 
 ## Why this exists
 
