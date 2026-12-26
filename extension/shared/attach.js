@@ -75,9 +75,11 @@ export async function sendFilesToTab(tabId, files, { onProgress = null } = {}) {
   let sent = 0;
 
   for (let index = 0; index < files.length; index += 1) {
-    const buffer = new Uint8Array(await files[index].blob.arrayBuffer());
-    for (let offset = 0; offset < buffer.length; offset += CHUNK_BYTES) {
-      const slice = buffer.subarray(offset, offset + CHUNK_BYTES);
+    // Keep only one outgoing chunk in memory, even for a large production asset.
+    const { blob } = files[index];
+    for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
+      const part = blob.slice(offset, offset + CHUNK_BYTES);
+      const slice = new Uint8Array(await part.arrayBuffer());
       const chunk = await relay('EDGE_STUDIO_ATTACH_CHUNK', {
         tabId,
         transferId,
