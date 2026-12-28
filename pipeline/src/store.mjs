@@ -29,7 +29,8 @@
 //     changes the snapshot already holds. Each entry sets or removes a
 //     whole record, so replaying it twice changes nothing.
 
-import { appendFileSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, constants, copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { deepFreeze } from './ids.mjs';
 
 export const IMMUTABLE = new Set(['recipes', 'takes', 'bibleVersions', 'blobs']);
@@ -46,34 +47,58 @@ export function createStore({ file = null } = {}) {
   let revision = 0;
   let snapshotBytes = 0;
   let journalBytes = 0;
+  let appendFailed = false;
+
+  function requireWritable() {
+    if (appendFailed) throw new Error('Journal write failed. Check storage and reopen the studio.');
+  }
 
   const freeze = (record) => deepFreeze(structuredClone(record));
   const apply = (entry) => {
-    const table = data[entry.name];
-    if (!table) return;
-    if (entry.op === 'remove') table.delete(entry.id);
-    else table.set(entry.record.id, deepFreeze(entry.record));
+    const records = data[entry.name];
+    if (entry.op === 'remove') records.delete(entry.id);
+    else records.set(entry.record.id, deepFreeze(entry.record));
   };
 
   if (file && existsSync(file)) {
-    const text = readFileSync(file, 'utf8');
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file));
     snapshotBytes = Buffer.byteLength(text);
     const saved = JSON.parse(text);
     COLLECTIONS.forEach((name) => (saved[name] || []).forEach((record) => data[name].set(record.id, deepFreeze(record))));
   }
   if (journal && existsSync(journal)) {
-    const lines = readFileSync(journal, 'utf8').split('\n');
-    let torn = false;
-    for (const line of lines) {
-      if (!line) continue;
-      try { apply(JSON.parse(line)); } catch { torn = true; break; }
+    const bytes = readFileSync(journal);
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let start = 0;
+    let line = 0;
+    while (start < bytes.length) {
+      line += 1;
+      const end = bytes.indexOf(10, start);
+      const raw = bytes.subarray(start, end === -1 ? bytes.length : end);
+      start = end === -1 ? bytes.length : end + 1;
+      if (!raw.length) continue;
+      let entry;
+      try {
+        entry = JSON.parse(decoder.decode(raw));
+      } catch (cause) {
+        // Only the final unterminated write can be treated as a crash tail.
+        if (end !== -1) throw new Error(`Unreadable journal line ${line}. Original files retained.`, { cause });
+        copyFileSync(journal, `${journal}.torn-${randomUUID()}`, constants.COPYFILE_EXCL);
+        break;
+      }
+      const put = entry?.op === 'put' && entry.record?.id;
+      const remove = entry?.op === 'remove' && entry.id && !IMMUTABLE.has(entry.name);
+      if (!COLLECTIONS.includes(entry?.name) || !(put || remove)) {
+        throw new Error(`Invalid journal line ${line}. Original files retained.`);
+      }
+      apply(entry);
     }
-    // Start the next session from a clean, complete snapshot rather than
-    // appending after a torn line.
-    if (torn || lines.length > 1) compact();
+    // A complete entry without a newline also needs folding before the next append.
+    if (bytes.length) compact();
   }
 
   function compact() {
+    requireWritable();
     if (!file) return;
     const out = Object.fromEntries(COLLECTIONS.map((name) => [name, [...data[name].values()]]));
     const text = JSON.stringify(out);
@@ -85,16 +110,25 @@ export function createStore({ file = null } = {}) {
   }
 
   function record(entry) {
+    requireWritable();
+    if (journal) {
+      const line = `${JSON.stringify(entry)}\n`;
+      try {
+        appendFileSync(journal, line);
+      } catch (error) {
+        // A partial write may remain. Never append to it or compact over it.
+        appendFailed = true;
+        throw error;
+      }
+      journalBytes += Buffer.byteLength(line);
+    }
+    apply(entry);
     revision += 1;
-    if (!file) return;
-    const line = `${JSON.stringify(entry)}\n`;
-    appendFileSync(journal, line);
-    journalBytes += Buffer.byteLength(line);
     if (journalBytes > Math.max(snapshotBytes, MIN_JOURNAL_BYTES)) compact();
   }
 
   const table = (name) => {
-    if (!data[name]) throw new Error(`Unknown collection "${name}"`);
+    if (!Object.hasOwn(data, name)) throw new Error(`Unknown collection "${name}"`);
     return data[name];
   };
 
@@ -112,7 +146,6 @@ export function createStore({ file = null } = {}) {
       if (!value?.id) throw new Error(`A ${name} record needs an id`);
       if (table(name).has(value.id)) return false;
       const stored = freeze(value);
-      table(name).set(stored.id, stored);
       record({ op: 'put', name, record: stored });
       return true;
     },
@@ -120,14 +153,13 @@ export function createStore({ file = null } = {}) {
     put(name, value) {
       if (IMMUTABLE.has(name)) throw new Error(`${name} is immutable: insert a new record instead of changing one`);
       if (!value?.id) throw new Error(`A ${name} record needs an id`);
-      const stored = freeze(value);
-      table(name).set(stored.id, stored);
-      record({ op: 'put', name, record: stored });
+      table(name);
+      record({ op: 'put', name, record: freeze(value) });
       return value;
     },
     remove(name, id) {
       if (IMMUTABLE.has(name)) throw new Error(`${name} is immutable: records are never removed`);
-      if (!table(name).delete(id)) return;
+      if (!table(name).has(id)) return;
       record({ op: 'remove', name, id });
     },
     // Bumped by every write. Lets a caller cache anything derived from

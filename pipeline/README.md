@@ -247,6 +247,12 @@ Everything is in `pipeline/.data/` (or beside your `DATA_FILE`):
 **To back up**, stop the studio and copy the folder. **To start a new
 film**, point `DATA_FILE` somewhere new. Nothing leaves your computer.
 
+If a write fails, stop the studio, check disk space and permissions, then
+reopen it. Before recovering a partial final entry the studio copies the
+original journal to `studio.json.log.torn-<id>`. A damaged complete line stops
+startup and reports its line number. Keep the snapshot and journal together.
+Make a copy before attempting repairs so later entries remain recoverable.
+
 ## The HTTP API
 
 The page uses a small JSON API, which scripts on the same computer can use
