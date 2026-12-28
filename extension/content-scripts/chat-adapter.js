@@ -179,20 +179,54 @@ function injectPrompt(text) {
 
 const transfers = new Map();
 
+// A sender can disappear mid-transfer when its panel closes. Limit idle
+// time, not total time, so large files can continue while making progress.
+const TRANSFER_IDLE_MS = 2 * 60 * 1000;
+
+function discardTransfer(id) {
+  const transfer = transfers.get(id);
+  if (transfer) {
+    clearTimeout(transfer.timer);
+    transfers.delete(id);
+  }
+  return transfer;
+}
+
+function resetExpiry(id, transfer) {
+  clearTimeout(transfer.timer);
+  transfer.timer = setTimeout(() => discardTransfer(id), TRANSFER_IDLE_MS);
+}
+
 function beginTransfer(transferId, files) {
-  transfers.set(transferId, {
-    startedAt: Date.now(),
-    files: (files || []).map((file) => ({ name: file.name, type: file.type, parts: [] })),
-  });
+  if (!transferId || transfers.has(transferId) || !Array.isArray(files) || !files.length ||
+      files.some(file => !Number.isSafeInteger(file?.size) || file.size < 0)) {
+    return { success: false, reason: 'Invalid attachment transfer.' };
+  }
+  const transfer = {
+    files: files.map(({ name, type, size }) => ({ name, type, size, received: 0, parts: [] })),
+  };
+  transfers.set(transferId, transfer);
+  resetExpiry(transferId, transfer);
   return { success: true };
 }
 
 function addChunk(transferId, index, base64) {
   const transfer = transfers.get(transferId);
   if (!transfer) return { success: false, reason: 'That transfer is not open.' };
-  const file = transfer.files[index];
-  if (!file) return { success: false, reason: `No file at index ${index}.` };
-  file.parts.push(base64ToBytes(base64));
+  const file = Number.isInteger(index) && transfer.files[index];
+  let part;
+  try {
+    if (file && typeof base64 === 'string') part = base64ToBytes(base64);
+  } catch {
+    // Invalid base64 invalidates the entire batch.
+  }
+  if (!part?.length || file.received + part.length > file.size) {
+    discardTransfer(transferId);
+    return { success: false, reason: 'Invalid attachment chunk. Retry the transfer.' };
+  }
+  file.received += part.length;
+  file.parts.push(part);
+  resetExpiry(transferId, transfer);
   return { success: true };
 }
 
@@ -204,10 +238,12 @@ function base64ToBytes(base64) {
 }
 
 function commitTransfer(transferId) {
-  const transfer = transfers.get(transferId);
-  transfers.delete(transferId);
+  const transfer = discardTransfer(transferId);
   if (!transfer) return { success: false, reason: 'That transfer is not open.' };
 
+  if (transfer.files.some(file => file.received !== file.size)) {
+    return { success: false, reason: 'Incomplete attachment. Retry the transfer.' };
+  }
   const files = transfer.files.map(
     (file) => new File([new Blob(file.parts, { type: file.type })], file.name, { type: file.type })
   );
